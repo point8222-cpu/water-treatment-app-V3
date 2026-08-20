@@ -1,0 +1,3273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>수처리 운영 관리 시스템 v3 (데모)</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Malgun Gothic', sans-serif; background: #f0f4f8; color: #1a2332; font-size: 14px; }
+
+.app-header {
+  background: linear-gradient(135deg, #1a5276, #2980b9);
+  color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2); display: flex; justify-content: space-between; align-items: center;
+}
+.app-header h1 { font-size: 16px; font-weight: 700; }
+.app-header p { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+.header-date { font-size: 12px; opacity: 0.9; text-align: right; }
+
+.tabs {
+  display: flex; background: white; border-bottom: 2px solid #e0e8f0;
+  position: sticky; top: 56px; z-index: 99; overflow-x: auto;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab-btn {
+  flex-shrink: 0; padding: 11px 12px; border: none; background: none;
+  font-size: 12px; font-weight: 600; color: #7f8c8d; cursor: pointer;
+  border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap;
+}
+.tab-btn.active { color: #1a5276; border-bottom-color: #2980b9; background: #f0f7ff; }
+
+.tab-content { display: none; padding: 14px; max-width: 700px; margin: 0 auto; padding-bottom: 90px; }
+.tab-content.active { display: block; }
+
+.card {
+  background: white; border-radius: 12px; margin-bottom: 12px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08); overflow: hidden;
+}
+.card-header {
+  background: #1a5276; color: white; padding: 9px 14px;
+  font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.badge { background: rgba(255,255,255,0.25); border-radius: 12px; padding: 2px 8px; font-size: 11px; font-weight: 400; }
+.card-body { padding: 12px 14px; }
+
+.form-row { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+.form-group { flex: 1; min-width: 110px; }
+label.field-label { display: block; font-size: 12px; color: #5d6d7e; font-weight: 600; margin-bottom: 3px; }
+label.field-label .unit { font-weight: 400; color: #95a5a6; }
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  width: 100%; padding: 8px 10px; border: 1.5px solid #dde4ed; border-radius: 8px;
+  font-size: 14px; font-family: inherit; background: #fafbfc; transition: border 0.2s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: #2980b9; background: white; box-shadow: 0 0 0 3px rgba(41,128,185,0.1);
+}
+textarea { resize: vertical; min-height: 65px; }
+input[type="number"] { text-align: right; }
+
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-option {
+  padding: 6px 12px; border: 1.5px solid #dde4ed; border-radius: 20px;
+  background: #fafbfc; font-size: 12px; cursor: pointer; transition: all 0.2s; font-family: inherit;
+}
+.btn-option.selected { background: #2980b9; border-color: #2980b9; color: white; font-weight: 600; }
+
+.section-label { font-size: 12px; color: #5d6d7e; font-weight: 600; margin-bottom: 7px; display: block; }
+.sub-label { font-size: 12px; color: #7f8c8d; margin-bottom: 7px; }
+.mt-3 { margin-top: 10px; }
+.divider { height: 1px; background: #edf2f7; margin: 10px 0; }
+
+.card.role-highlight { box-shadow: 0 0 0 2px #2980b9, 0 1px 4px rgba(0,0,0,0.08); }
+.equip-row { border: 1.5px solid #edf2f7; border-radius: 10px; padding: 10px; margin-bottom: 10px; position: relative; }
+.equip-row .btn-icon.danger { position: absolute; top: 8px; right: 8px; }
+
+.checklist { display: flex; flex-direction: column; gap: 7px; }
+.check-item {
+  display: flex; align-items: flex-start; gap: 9px; padding: 7px 9px;
+  border: 1.5px solid #edf2f7; border-radius: 8px; cursor: pointer; transition: all 0.2s; user-select: none;
+}
+.check-item:hover { background: #f0f7ff; border-color: #bdd6f0; }
+.check-item.checked { background: #e8f4fd; border-color: #2980b9; }
+.check-item input[type="checkbox"] { width: 17px; height: 17px; margin-top: 1px; accent-color: #2980b9; cursor: pointer; flex-shrink: 0; pointer-events: none; }
+.check-item span { font-size: 13px; line-height: 1.4; }
+.check-item2 {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 9px;
+  border: 1.5px solid #edf2f7; border-radius: 8px; flex-wrap: wrap;
+}
+.check-item2-label { font-size: 13px; line-height: 1.4; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.check-item2-toggles { display: flex; gap: 10px; flex-shrink: 0; }
+.chk-toggle { display: flex; align-items: center; gap: 4px; font-size: 12px; color: #555; cursor: pointer; user-select: none; }
+.chk-toggle input { width: 16px; height: 16px; accent-color: #2980b9; cursor: pointer; }
+.chk-toggle.plan input { accent-color: #b4590a; }
+.check-item2.has-done { background: #e8f4fd; border-color: #2980b9; }
+.check-item2.has-plan { border-color: #f0c48a; }
+
+.table-scroll { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th { background: #eaf2fb; padding: 6px 5px; text-align: center; font-size: 12px; color: #1a5276; font-weight: 700; border: 1px solid #d5e8f5; }
+.data-table th.left { text-align: left; padding-left: 8px; }
+.data-table td { border: 1px solid #e8eef4; padding: 4px; text-align: center; vertical-align: middle; }
+.data-table input[type="number"] { width: 100%; padding: 4px; text-align: right; border: 1px solid #dde; border-radius: 5px; font-size: 12px; }
+.data-table .row-label { font-size: 12px; font-weight: 600; color: #2c3e50; text-align: left; padding-left: 8px; }
+.data-table .input-cell { padding: 2px; }
+.data-table .total-row td { background: #f0f7ff; border-color: #d5e8f5; }
+.data-table .total-row .row-label { color: #1a5276; font-weight: 700; }
+.data-table .total-row input[type="number"] { border-color: #2980b9; background: #e8f4fd; }
+.data-table.compact th { font-size: 11px; padding: 5px 3px; }
+.data-table.compact td { font-size: 11px; padding: 2px; }
+.data-table.compact .row-label { font-size: 11px; padding: 4px 6px; }
+
+.action-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; background: white; padding: 10px 14px;
+  box-shadow: 0 -2px 8px rgba(0,0,0,0.1); display: flex; gap: 8px; z-index: 50;
+  max-width: 700px; margin: 0 auto;
+}
+.btn-primary {
+  flex: 1; padding: 13px; background: #1a5276; color: white; border: none;
+  border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; transition: background 0.2s;
+}
+.btn-primary:hover { background: #154360; }
+.btn-primary.green { background: #27ae60; }
+.btn-primary.green:hover { background: #1e8449; }
+.btn-secondary {
+  padding: 13px 16px; background: #eaf2fb; color: #1a5276; border: none;
+  border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+}
+.btn-icon { padding: 8px 12px; border: 1.5px solid #dde4ed; border-radius: 8px; background: white; cursor: pointer; font-family: inherit; font-size: 12px; }
+.btn-icon.danger { border-color: #e74c3c; color: #e74c3c; }
+.btn-icon.on-dark { background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.3); color: white; margin-left: auto; }
+
+/* 기록 목록 */
+.record-list { display: flex; flex-direction: column; gap: 8px; }
+.record-item {
+  background: white; border-radius: 10px; padding: 12px 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07); display: flex; justify-content: space-between; align-items: center;
+}
+.record-item .date { font-size: 14px; font-weight: 700; color: #1a5276; }
+.record-item .meta { font-size: 12px; color: #7f8c8d; margin-top: 3px; }
+.record-item .actions { display: flex; gap: 6px; }
+.empty-state { text-align: center; padding: 50px 20px; color: #95a5a6; }
+.empty-state .icon { font-size: 40px; margin-bottom: 10px; }
+.empty-state p { font-size: 14px; }
+
+/* 날짜/주/월 선택기 */
+.selector-card { background: white; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.selector-card label { font-size: 12px; color: #5d6d7e; font-weight: 600; display: block; margin-bottom: 5px; }
+.selector-row { display: flex; gap: 8px; align-items: flex-end; }
+.selector-row select, .selector-row input { flex: 1; }
+.selector-row button { flex-shrink: 0; }
+
+/* 보고서 출력 영역 — 실제 공문서(돋움/맑은고딕, 회색 헤더) 톤에 맞춤 */
+.report-box {
+  background: white; border-radius: 4px; padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 12px;
+  font-family: '돋움', 'Dotum', '맑은 고딕', 'Malgun Gothic', sans-serif; color: #000;
+}
+.report-box[contenteditable="true"] { outline: 2px dashed #2980b9; outline-offset: 4px; }
+
+/* 표지 (주간업무보고 · 월간보고서 — 원본 hwp 표지 그대로 재현) */
+.report-cover { margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px dashed #ccc; }
+.cover-tables { display: flex; gap: 6px; align-items: stretch; margin-bottom: 70px; }
+.cover-doc-table { flex: 1; border-collapse: collapse; font-size: 12px; }
+.cover-doc-table td, .cover-doc-table th { border: 1px solid #000; padding: 7px 10px; text-align: center; }
+.cover-doc-table .k { font-weight: 600; width: 30%; }
+.cover-bar-gradient { height: 9px; background: linear-gradient(90deg, #bcd8ee, #0a2f6e); margin-bottom: 16px; }
+.cover-org { font-size: 17px; font-weight: 700; color: #000; margin-bottom: 8px; }
+.cover-title { text-align: center; font-size: 32px; font-weight: 800; color: #000; margin-bottom: 16px; }
+.cover-bar-solid { height: 13px; background: #0a2f6e; margin-bottom: 110px; }
+.cover-company { text-align: center; font-size: 26px; font-weight: 700; color: #000; margin: 4px 0; }
+
+.report-title { text-align: center; font-size: 22px; font-weight: 700; margin-bottom: 10px; color: #000; }
+.report-subtitle { text-align: right; font-size: 11px; color: #333; margin-bottom: 12px; }
+.report-inline-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.report-inline-head .lbl { font-size: 13px; font-weight: 700; }
+.report-inline-head .date { font-size: 11px; color: #333; }
+.report-section { margin-bottom: 10px; }
+.report-chapter { text-align: center; margin: 22px 0 10px; }
+.report-chapter .num { font-size: 15px; font-weight: 700; display: block; }
+.report-chapter .ttl { font-size: 13px; font-weight: 700; display: block; margin-top: 2px; }
+.report-section-title { font-size: 12px; font-weight: 700; color: #000; margin: 8px 0 6px; }
+.report-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.report-table th, .report-table td { border: 1px solid #000; padding: 5px 6px; text-align: center; }
+.report-table th { background: #D9D9D9; font-weight: 700; color: #000; }
+.report-table .lc { text-align: left; font-weight: 600; background: #F2F2F2; }
+.info-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.info-item { border: 1px solid #000; padding: 5px 8px; border-radius: 0; }
+.info-item .key { font-size: 10px; color: #444; }
+.info-item .val { font-size: 12px; font-weight: 600; color: #000; }
+.report-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.report-hint { font-size: 11px; color: #7f8c8d; margin: -4px 0 8px; }
+
+.no-data { text-align: center; padding: 40px 20px; color: #95a5a6; font-size: 13px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+  background: #27ae60; color: white; padding: 10px 22px; border-radius: 24px;
+  font-size: 13px; font-weight: 600; display: none; z-index: 200;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap;
+}
+.toast.show { display: block; animation: fadeInOut 2.5s ease forwards; }
+.toast.error { background: #e74c3c; }
+@keyframes fadeInOut {
+  0% { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  15% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 로그인 오버레이 */
+.login-overlay {
+  position: fixed; inset: 0; background: linear-gradient(135deg, #1a2332, #1a5276);
+  z-index: 999; display: flex; align-items: center; justify-content: center;
+}
+.login-overlay.hidden { display: none; }
+.login-box {
+  background: white; border-radius: 20px; padding: 32px 28px; width: 340px; max-width: 90vw;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+.login-box .login-logo { text-align: center; margin-bottom: 20px; }
+.login-box .login-logo h2 { font-size: 16px; font-weight: 700; color: #1a5276; margin-top: 8px; }
+.login-box .login-logo p { font-size: 12px; color: #7f8c8d; margin-top: 4px; }
+.login-name-select {
+  width: 100%; padding: 12px 14px; border: 2px solid #dde4ed; border-radius: 10px;
+  font-size: 15px; font-family: inherit; background: #fafbfc; margin-bottom: 10px;
+}
+.login-name-select:focus { outline: none; border-color: #2980b9; }
+.btn-login {
+  width: 100%; padding: 14px; background: #1a5276; color: white; border: none;
+  border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+  margin-bottom: 10px;
+}
+.btn-login:hover { background: #154360; }
+.btn-login:disabled { background: #95a5a6; cursor: not-allowed; }
+
+/* 헤더 유저 칩 */
+.user-chip { display: flex; align-items: center; gap: 8px; }
+.user-chip .name { font-size: 13px; font-weight: 600; }
+.user-chip .fac-tag {
+  background: rgba(255,255,255,0.2); border-radius: 10px;
+  padding: 2px 8px; font-size: 11px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  cursor: pointer;
+}
+.btn-logout { background: rgba(255,255,255,0.15); border: none; color: white; padding: 5px 10px; border-radius: 8px; font-size: 11px; cursor: pointer; font-family: inherit; }
+
+/* 모달 공통 */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+  z-index: 998; display: flex; align-items: center; justify-content: center;
+}
+.modal-overlay.hidden { display: none; }
+.modal-box {
+  background: white; border-radius: 16px; padding: 24px; width: 360px; max-width: 92vw;
+  max-height: 82vh; overflow-y: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+}
+.modal-box h3 { font-size: 15px; font-weight: 700; color: #1a5276; margin-bottom: 16px; }
+.add-emp-row { display: flex; gap: 8px; margin-top: 14px; }
+.add-emp-row input { flex: 1; padding: 8px 10px; border: 1.5px solid #dde4ed; border-radius: 8px; font-size: 13px; font-family: inherit; }
+.add-emp-row button { padding: 8px 14px; background: #1a5276; color: white; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; font-family: inherit; }
+.modal-close { width: 100%; margin-top: 14px; padding: 10px; background: #eaf2fb; color: #1a5276; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.company-chip { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid #edf2f7; border-radius: 8px; margin-bottom: 6px; font-size: 13px; }
+.company-chip button { border: none; background: none; color: #c0392b; cursor: pointer; font-size: 13px; }
+.company-chip-fixed { color: #7f8c8d; background: #f8f9fa; }
+
+/* 처리장 선택 모달 */
+.fac-region-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.fac-region-row select { flex: 1; }
+.fac-group-title { font-size: 12px; font-weight: 700; color: #1a5276; margin: 10px 0 6px; }
+.fac-all-row { background: #f0f7ff; border: 1.5px solid #bdd6f0; }
+.fac-summary { font-size: 12px; color: #eaf2fb; opacity: 0.95; margin-top: 2px; }
+
+/* 공정 아코디언 */
+.group-block { margin-bottom: 14px; }
+.group-block:last-child { margin-bottom: 0; }
+.group-block-title { font-size: 12px; font-weight: 700; color: #1a5276; background: #eaf2fb; padding: 6px 10px; border-radius: 8px; margin-bottom: 8px; }
+.proc-block { border: 1.5px solid #edf2f7; border-radius: 8px; margin-bottom: 7px; overflow: hidden; }
+.proc-header {
+  padding: 9px 12px; background: #fafbfc; font-size: 13px; font-weight: 600; color: #2c3e50;
+  cursor: pointer; display: flex; align-items: center; justify-content: space-between; user-select: none;
+}
+.proc-header:after { content: '▾'; color: #95a5a6; transition: transform 0.2s; }
+.proc-block.open .proc-header:after { transform: rotate(180deg); }
+.proc-header .proc-count { font-size: 11px; color: #2980b9; font-weight: 700; }
+.proc-body { display: none; padding: 8px; gap: 6px; flex-direction: column; }
+.proc-block.open .proc-body { display: flex; }
+
+/* OCR 배너 & 사진 버튼 */
+.ocr-banner {
+  background: #fff3cd; border: 1.5px solid #f5c451; color: #7a5b00; border-radius: 8px;
+  padding: 8px 12px; font-size: 12px; margin-bottom: 10px; display: none; align-items: center; gap: 8px;
+}
+.ocr-banner.show { display: flex; }
+
+/* 파트 정보 — 화면엔 보이지만 인쇄 시 숨김 */
+.print-hidden { }
+@media print {
+  .login-overlay, .modal-overlay { display: none !important; }
+  .app-header, #main-tabs, .action-bar, .selector-card, .no-print { display: none !important; }
+  body { background: white; font-size: 12px; }
+  .tab-content { display: none !important; padding: 0; max-width: 100%; }
+  .tab-content.print-target { display: block !important; }
+  .report-box { box-shadow: none; border-radius: 0; padding: 10px; }
+  .card { box-shadow: none; }
+  .print-hidden { display: none !important; }
+  .report-cover { page-break-after: always; border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- 로그인 오버레이 -->
+<div id="login-overlay" class="login-overlay">
+  <div class="login-box">
+    <div class="login-logo">
+      <div style="font-size:36px;">🏭</div>
+      <h2>수처리 운영 관리 시스템 <span style="color:#2980b9;">v3</span></h2>
+      <p>다중 처리장 · 공정별 점검 · 사진 자동입력 (데모)</p>
+    </div>
+    <select id="login-select" class="login-name-select" onchange="onLoginSelectChange()">
+      <option value="">-- 이름을 선택하세요 --</option>
+    </select>
+    <button class="btn-login" id="btn-do-login" disabled onclick="doLogin()">입력 시작하기</button>
+  </div>
+</div>
+
+<!-- 처리장 선택 모달 -->
+<div id="facility-modal" class="modal-overlay hidden">
+  <div class="modal-box" style="width:420px;">
+    <h3>🗺️ 담당 처리장 선택</h3>
+    <div class="fac-region-row">
+      <select id="fac-region"><option>강원도</option></select>
+      <select id="fac-city">
+        <option value="횡성군">횡성군</option>
+        <option value="삼척시" disabled>삼척시 (준비중)</option>
+        <option value="원주시" disabled>원주시 (준비중)</option>
+        <option value="기타지역" disabled>기타 지역 (준비중)</option>
+      </select>
+    </div>
+    <div class="check-item fac-all-row" onclick="toggleAllSites()">
+      <input type="checkbox" id="fac-all"><span>전체 통합 선택 (모든 처리장)</span>
+    </div>
+    <div id="fac-site-list" class="mt-3"></div>
+    <button class="btn-login mt-3" onclick="confirmFacilitySelection()">선택 완료</button>
+  </div>
+</div>
+
+<div id="company-modal" class="modal-overlay hidden">
+  <div class="modal-box" style="width:380px;">
+    <h3>📋 표지 회사명 설정</h3>
+    <p style="font-size:11px;color:#7f8c8d;margin:-10px 0 12px;">사업장마다 협력사 구성이 다를 수 있어 보고서 표지에 들어갈 회사명을 자유롭게 추가·삭제할 수 있습니다. (㈜ 에코이에스는 공통 고정 표기)</p>
+    <div id="company-chip-list"></div>
+    <div class="add-emp-row">
+      <input type="text" id="company-name-input" placeholder="예: 횡성군, ㈜ 동성환경엔지니어링">
+      <button type="button" onclick="addCompanyChip()">추가</button>
+    </div>
+    <button class="modal-close" onclick="closeCompanyModalAndRefresh()">적용하고 닫기</button>
+  </div>
+</div>
+
+<!-- 처리장별 점검항목 설정 (필요없는 공정 끄기 · 현장 고유 업무 추가) -->
+<div id="site-equip-modal" class="modal-overlay hidden">
+  <div class="modal-box" style="width:400px;">
+    <h3 id="site-equip-title">⚙️ 점검항목 설정</h3>
+    <div id="site-equip-checklist-section">
+      <p style="font-size:11px;color:#7f8c8d;margin:-10px 0 12px;">이 처리장에 없는 설비는 체크를 해제하면 목록에서 빠집니다. 체크리스트에 없는 현장 고유 업무는 아래에서 직접 추가하세요.</p>
+      <div id="site-equip-proc-list"></div>
+      <div class="mt-3" style="font-size:12px;font-weight:600;color:#5d6d7e;">현장 추가 업무 (기타 수행업무에 표시됨)</div>
+      <div id="site-equip-custom-list" class="mt-3"></div>
+      <div class="add-emp-row">
+        <input type="text" id="site-equip-custom-input" placeholder="예: 초순간 폭기조 청소">
+        <button type="button" onclick="addSiteCustomCheck()">추가</button>
+      </div>
+    </div>
+    <div id="site-equip-metric-section" class="mt-3" style="display:none;">
+      <div style="font-size:12px;font-weight:600;color:#5d6d7e;">반응조 측정 항목 <span style="font-weight:400;color:#95a5a6;">(계측기 없는 항목은 꺼두세요)</span></div>
+      <div id="site-equip-metric-list" class="mt-3"></div>
+    </div>
+    <button class="modal-close" onclick="closeSiteEquipModal()">적용하고 닫기</button>
+  </div>
+</div>
+
+<div class="app-header">
+  <div>
+    <h1>🏭 수처리 운영 관리 시스템 v3</h1>
+    <p>강원도 횡성군 (데모)</p>
+  </div>
+  <div id="header-right" class="user-chip">
+    <div class="header-date" id="header-date"></div>
+  </div>
+</div>
+
+<div class="tabs" id="main-tabs">
+  <button class="tab-btn active" onclick="switchTab('input',this)">📝 오늘 입력</button>
+  <button class="tab-btn" onclick="switchTab('records',this)">📦 저장 기록</button>
+  <button class="tab-btn" onclick="switchTab('daily-rpt',this)">📋 일일업무일지</button>
+  <button class="tab-btn" onclick="switchTab('weekly-rpt',this)">📅 주간업무보고</button>
+  <button class="tab-btn" onclick="switchTab('ops-rpt',this)">📊 종합운영일지</button>
+  <button class="tab-btn" onclick="switchTab('monthly-rpt',this)">📈 월간보고서</button>
+  <button class="tab-btn" onclick="switchTab('stats',this)">📉 종합 통계</button>
+</div>
+
+<!-- ==================== TAB 1: 오늘 입력 ==================== -->
+<div id="tab-input" class="tab-content active">
+
+  <div class="card" id="card-basic">
+    <div class="card-header">📅 기본 정보</div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="field-label">작성 일자 <span class="unit">(자동)</span></label>
+          <input type="date" id="i-date" readonly style="background:#f0f7ff;color:#1a5276;font-weight:700;cursor:default;">
+        </div>
+        <div class="form-group">
+          <label class="field-label">작성자</label>
+          <input type="text" id="i-writer" placeholder="이름">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="field-label">당직자</label>
+          <input type="text" id="i-duty" placeholder="이름, 이름">
+        </div>
+        <div class="form-group">
+          <label class="field-label">현장담당자</label>
+          <input type="text" id="i-manager" placeholder="이름">
+        </div>
+      </div>
+      <div style="margin-bottom:10px;">
+        <span class="section-label">날씨</span>
+        <div class="btn-group" id="weather-group">
+          <button class="btn-option selected" onclick="selectOne(this,'weather-group')">☀️ 맑음</button>
+          <button class="btn-option" onclick="selectOne(this,'weather-group')">☁️ 흐림</button>
+          <button class="btn-option" onclick="selectOne(this,'weather-group')">🌧️ 비</button>
+          <button class="btn-option" onclick="selectOne(this,'weather-group')">❄️ 눈</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="field-label">최저기온 <span class="unit">(℃)</span></label>
+          <input type="number" id="i-tmin" step="0.1" placeholder="0.0">
+        </div>
+        <div class="form-group">
+          <label class="field-label">최고기온 <span class="unit">(℃)</span></label>
+          <input type="number" id="i-tmax" step="0.1" placeholder="0.0">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 담당 처리장 -->
+  <div class="card">
+    <div class="card-header">🏭 오늘 담당 처리장
+      <button class="btn-icon on-dark" onclick="openFacilityModal()">변경</button>
+    </div>
+    <div class="card-body">
+      <div id="site-summary" style="font-size:13px;color:#1a5276;font-weight:600;">선택된 처리장이 없습니다.</div>
+    </div>
+  </div>
+
+  <!-- 공정별 수행업무 (루틴 순시 체크 — 환경·기계·전기 공통) -->
+  <div class="card" id="process-task-card">
+    <div class="card-header">📝 공정별 수행업무 점검</div>
+    <div class="card-body">
+      <div id="process-accordion"><p class="sub-label">처리장을 먼저 선택하세요.</p></div>
+      <div class="mt-3">
+        <label class="field-label">기타업무 <span class="unit">(정기 점검항목 외 — 수기 입력)</span></label>
+        <textarea id="o-extra-work" placeholder="예: 설비 고장으로 수리업체 방문·수리의뢰, 환경청/보건환경연구원 채수점검 대응 등"></textarea>
+      </div>
+      <div class="mt-3">
+        <label class="field-label">특이사항</label>
+        <textarea id="o-special" placeholder="이상 발생 내용, 조치 사항 등"></textarea>
+      </div>
+      <div class="mt-3">
+        <label class="field-label">건의사항</label>
+        <textarea id="o-suggestion" placeholder="예: 횡성 침사동 에어 솔레노이드 밸브 교체 예산 요청"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설비 이상·정비 기록 (이상 발견 시에만 작성) -->
+  <div class="card" id="equip-log-card">
+    <div class="card-header">🔧 설비 이상·정비 기록 <span class="badge">이상 발견·조치가 있을 때만 작성</span></div>
+    <div class="card-body">
+      <div id="equip-log-list"></div>
+      <button type="button" class="btn-secondary" style="width:100%;margin-top:4px;" onclick="addEquipRow()">+ 항목 추가</button>
+    </div>
+  </div>
+
+  <!-- 유량 (공공하수처리시설 3곳 — 오늘 담당 처리장 선택에 따라 해당 구간만 표시) -->
+  <div class="card" id="flow-plants-card" style="display:none;">
+    <div class="card-header">💧 하수 유입량 · 처리수 방류유량 <span class="badge">대규모 하수처리장(500㎥/일 이상) — 담당 처리장만 표시</span></div>
+    <div class="card-body">
+      <div class="table-scroll">
+        <table class="data-table" style="min-width:220px;">
+          <thead>
+            <tr><th style="width:40%">구분</th><th style="width:20%">유형</th><th>일일유량<br>(㎥)</th></tr>
+          </thead>
+          <tbody id="flow-tbody-hs" style="display:none;">
+            <tr><td rowspan="2" class="row-label">횡성</td><td>유 입</td><td class="input-cell"><input type="number" id="f-hs-in-d" placeholder="0"></td></tr>
+            <tr><td>방 류</td><td class="input-cell"><input type="number" id="f-hs-out-d" placeholder="0"></td></tr>
+          </tbody>
+          <tbody id="flow-tbody-uh-1" style="display:none;">
+            <tr><td rowspan="2" class="row-label">우항 — 기존 SBR</td><td>유 입</td><td class="input-cell"><input type="number" id="f-s1-in-d" placeholder="0"></td></tr>
+            <tr><td>방 류</td><td class="input-cell"><input type="number" id="f-s1-out-d" placeholder="0"></td></tr>
+          </tbody>
+          <tbody id="flow-sbr2-rows" style="display:none;">
+            <tr><td rowspan="2" class="row-label">우항 — 증설 SBR</td><td>유 입</td><td class="input-cell"><input type="number" id="f-s2-in-d" placeholder="0"></td></tr>
+            <tr><td>방 류</td><td class="input-cell"><input type="number" id="f-s2-out-d" placeholder="0"></td></tr>
+          </tbody>
+          <tbody id="flow-tbody-uh-tot" style="display:none;">
+            <tr class="total-row"><td rowspan="2" class="row-label">우항 — 총 일일 유량</td><td>유 입</td><td class="input-cell"><input type="number" id="f-tot-in-d" placeholder="0"></td></tr>
+            <tr class="total-row"><td>방 류</td><td class="input-cell"><input type="number" id="f-tot-out-d" placeholder="0"></td></tr>
+          </tbody>
+          <tbody id="flow-tbody-dn" style="display:none;">
+            <tr><td rowspan="2" class="row-label">둔내</td><td>유 입</td><td class="input-cell"><input type="number" id="f-dn-in-d" placeholder="0"></td></tr>
+            <tr><td>방 류</td><td class="input-cell"><input type="number" id="f-dn-out-d" placeholder="0"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <button type="button" class="btn-secondary" id="btn-flow-sbr2-add" style="margin-top:6px;" onclick="showFlowSbr2()">+ 우항 증설 SBR 추가</button>
+      <button type="button" class="btn-secondary" id="btn-flow-sbr2-remove" style="margin-top:6px;display:none;" onclick="hideFlowSbr2()">− 증설 SBR 숨기기</button>
+    </div>
+  </div>
+
+  <!-- 반응조 수질 (대규모 우항 + 소규모 SBR/MBR 처리장 통합 — 담당 처리장 선택에 따라 자동 표시) -->
+  <div class="card" id="card-reactor-sites">
+    <div class="card-header">🧫 반응조 수질 <span class="badge">담당 처리장만 표시</span></div>
+    <div class="card-body">
+      <div id="reactor-site-blocks"><p class="sub-label">처리장을 먼저 선택하세요.</p></div>
+    </div>
+  </div>
+
+  <!-- 슬러지 -->
+  <div class="card" id="card-sludge">
+    <div class="card-header">🪣 슬러지 계통</div>
+    <div class="card-body">
+      <div class="table-scroll">
+        <table class="data-table" style="min-width:280px;">
+          <thead><tr><th class="left">구 분</th><th>일일 (㎥)</th><th>적산 (㎥)</th></tr></thead>
+          <tbody>
+            <tr><td class="row-label">기존 SBR 잉여슬러지 인발</td><td class="input-cell"><input type="number" id="s-s1-d" step="0.1" placeholder="4.8"></td><td class="input-cell"><input type="number" id="s-s1-a" step="0.1" placeholder="389.7"></td></tr>
+            <tr><td class="row-label">증설 SBR 잉여슬러지 인발</td><td class="input-cell"><input type="number" id="s-s2-d" step="0.1" placeholder="2.9"></td><td class="input-cell"><input type="number" id="s-s2-a" step="0.1" placeholder="136.5"></td></tr>
+            <tr class="total-row"><td class="row-label">총 슬러지 반출량 (ton)</td><td class="input-cell"><input type="number" id="s-tot-d" step="0.1" placeholder="0.0"></td><td class="input-cell"><input type="number" id="s-tot-a" step="0.1" placeholder="222.3"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 약품 -->
+  <div class="card" id="card-chemicals">
+    <div class="card-header">🧪 약품 및 재이용수 사용량</div>
+    <div class="card-body">
+      <div class="table-scroll">
+        <table class="data-table" style="min-width:280px;">
+          <thead><tr><th class="left">구 분</th><th>일일</th><th>적산</th></tr></thead>
+          <tbody>
+            <tr><td class="row-label">기존 SBR 반응조 PAC (kg)</td><td class="input-cell"><input type="number" id="c-s1-pac-d" step="0.1" placeholder="21.0"></td><td class="input-cell"><input type="number" id="c-s1-pac-a" step="0.1" placeholder="1494.0"></td></tr>
+            <tr><td class="row-label">기존 SBR 총인설비 폴리머 (kg)</td><td class="input-cell"><input type="number" id="c-s1-poly-d" step="0.1" placeholder="0.0"></td><td class="input-cell"><input type="number" id="c-s1-poly-a" step="0.1" placeholder="0.0"></td></tr>
+            <tr><td class="row-label">증설 SBR 반응조 PAC (kg)</td><td class="input-cell"><input type="number" id="c-s2-pac-d" step="0.1" placeholder="16.0"></td><td class="input-cell"><input type="number" id="c-s2-pac-a" step="0.1" placeholder="1181.0"></td></tr>
+            <tr><td class="row-label">재이용수 사용량 (㎥)</td><td class="input-cell"><input type="number" id="c-reuse-d" step="0.1" placeholder="40.0"></td><td class="input-cell"><input type="number" id="c-reuse-a" step="0.1" placeholder="1053.0"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 전력 -->
+  <div class="card" id="card-power">
+    <div class="card-header">⚡ 전력 사용량</div>
+    <div class="card-body">
+      <div class="form-row">
+        <div class="form-group"><label class="field-label">일일 사용량 <span class="unit">(kWh)</span></label><input type="number" id="e-d" step="0.1" placeholder="368.5"></div>
+        <div class="form-group"><label class="field-label">적산 사용량 <span class="unit">(kWh)</span></label><input type="number" id="e-a" step="0.1" placeholder="21742.6"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 방류수 수질 분석 결과 -->
+  <div class="card" id="card-wq">
+    <div class="card-header">🔬 방류수 수질 분석 결과 <span class="badge">측정 날짜에 입력</span>
+      <button class="btn-icon on-dark" onclick="pickPhoto('wq')">📷 사진으로 자동입력</button>
+    </div>
+    <div class="card-body">
+      <div id="ocr-banner-wq" class="ocr-banner">🤖 AI가 사진에서 값을 읽어 채웠습니다. 확인 후 저장하세요.</div>
+      <div class="table-scroll">
+        <table class="data-table compact" style="min-width:400px;">
+          <thead>
+            <tr><th class="left">처리장</th><th>BOD<br><small>(mg/L)</small></th><th>TOC<br><small>(mg/L)</small></th><th>SS<br><small>(mg/L)</small></th><th>T-N<br><small>(mg/L)</small></th><th>T-P<br><small>(mg/L)</small></th><th>대장균<br><small>(개/mL)</small></th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="row-label">횡성</td><td class="input-cell"><input type="number" id="wq-hs-bod" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-hs-toc" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-hs-ss" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-hs-tn" step="0.001" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-hs-tp" step="0.001" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-hs-col" placeholder="-"></td></tr>
+            <tr><td class="row-label">우항</td><td class="input-cell"><input type="number" id="wq-uh-bod" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-uh-toc" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-uh-ss" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-uh-tn" step="0.001" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-uh-tp" step="0.001" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-uh-col" placeholder="-"></td></tr>
+            <tr><td class="row-label">둔내</td><td class="input-cell"><input type="number" id="wq-dn-bod" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-dn-toc" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-dn-ss" step="0.01" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-dn-tn" step="0.001" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-dn-tp" step="0.001" placeholder="-"></td><td class="input-cell"><input type="number" id="wq-dn-col" placeholder="-"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:11px;color:#95a5a6;margin-top:6px;">※ 미측정일은 빈 칸으로 두세요. 주간보고서 수질현황에 자동 반영됩니다.</p>
+    </div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn-secondary" onclick="resetInput()">초기화</button>
+    <button class="btn-secondary" onclick="loadTodayRecord()">불러오기</button>
+    <button class="btn-primary green" onclick="saveToday()">💾 저장</button>
+  </div>
+</div>
+
+<!-- ==================== TAB 2: 저장 기록 ==================== -->
+<div id="tab-records" class="tab-content">
+  <div id="records-list" class="record-list"></div>
+</div>
+
+<!-- ==================== TAB 3: 일일업무일지 출력 ==================== -->
+<div id="tab-daily-rpt" class="tab-content">
+  <div class="selector-card no-print">
+    <label>출력할 날짜 · 부서 선택</label>
+    <div class="selector-row">
+      <select id="sel-daily-date"><option value="">-- 날짜 선택 --</option></select>
+      <select id="sel-daily-dept" onchange="renderDailyReport()">
+        <option value="env">환경용</option>
+        <option value="mech">기계·전기용</option>
+      </select>
+      <button class="btn-primary" style="padding:8px 14px;" onclick="renderDailyReport()">조회</button>
+    </div>
+  </div>
+  <div class="report-actions no-print">
+    <button class="btn-icon" onclick="toggleReportEdit('daily')">✏️ 편집</button>
+    <button class="btn-icon" onclick="saveReportOverride('daily')">💾 편집내용 저장</button>
+    <button class="btn-icon" onclick="regenerateReport('daily')">🔄 다시 생성</button>
+    <button class="btn-icon" onclick="exportReportWord('daily')">📝 워드로 저장</button>
+  </div>
+  <p class="report-hint no-print">※ 실시사항·예정사항은 "오늘 입력"의 공정별 수행업무 점검에서 "오늘 실시"/"명일 예정"을 체크할 당시 로그인해 있던 직원의 직무(환경/기계·전기)에 따라 자동으로 분류되어 표시됩니다(항목 내용이 아니라 체크한 사람 기준). 기계·전기용 실시사항에는 설비 이상·정비 기록도 같은 표 안에 행으로 함께 들어갑니다. 편집 후 반드시 "편집내용 저장"을 눌러야 유지됩니다. 워드(.doc)는 한글에서도 열리며, 필요시 한글에서 "다른 이름으로 저장 &gt; hwp"로 변환할 수 있습니다.</p>
+  <div id="daily-report-area"><div class="no-data">날짜를 선택하면 보고서가 표시됩니다.</div></div>
+  <div class="action-bar no-print">
+    <button class="btn-secondary" onclick="printReport('daily-rpt')">🖨️ 인쇄</button>
+  </div>
+</div>
+
+<!-- ==================== TAB 4: 주간업무보고 ==================== -->
+<div id="tab-weekly-rpt" class="tab-content">
+  <div class="selector-card no-print">
+    <label>주간 선택</label>
+    <div class="selector-row">
+      <select id="sel-week"><option value="">-- 주간 선택 --</option></select>
+      <button class="btn-primary" style="padding:8px 14px;" onclick="renderWeeklyReport()">조회</button>
+    </div>
+  </div>
+  <div class="report-actions no-print">
+    <button class="btn-icon" onclick="toggleReportEdit('weekly')">✏️ 편집</button>
+    <button class="btn-icon" onclick="saveReportOverride('weekly')">💾 편집내용 저장</button>
+    <button class="btn-icon" onclick="regenerateReport('weekly')">🔄 다시 생성</button>
+    <button class="btn-icon" onclick="exportReportWord('weekly')">📝 워드로 저장</button>
+    <button class="btn-icon" onclick="openCompanyModal()">📋 표지 회사명 설정</button>
+  </div>
+  <p class="report-hint no-print">※ Ⅲ·Ⅳ 항목은 그 주에 체크한 공정 점검 내용을 자동 요약한 초안입니다. 필요하면 "편집"으로 직접 다듬으세요.</p>
+  <div id="weekly-report-area"><div class="no-data">주간을 선택하면 보고서가 표시됩니다.</div></div>
+  <div class="action-bar no-print">
+    <button class="btn-secondary" onclick="printReport('weekly-rpt')">🖨️ 인쇄</button>
+  </div>
+</div>
+
+<!-- ==================== TAB 5: 종합운영일지 출력 ==================== -->
+<div id="tab-ops-rpt" class="tab-content">
+  <div class="selector-card no-print">
+    <label>출력할 월 선택</label>
+    <div class="selector-row">
+      <select id="sel-ops-month"><option value="">-- 월 선택 --</option></select>
+      <button class="btn-primary" style="padding:8px 14px;" onclick="renderOpsReport()">조회</button>
+    </div>
+  </div>
+  <div class="report-actions no-print">
+    <button class="btn-icon" onclick="toggleReportEdit('ops')">✏️ 편집</button>
+    <button class="btn-icon" onclick="saveReportOverride('ops')">💾 편집내용 저장</button>
+    <button class="btn-icon" onclick="regenerateReport('ops')">🔄 다시 생성</button>
+    <button class="btn-icon" onclick="exportReportWord('ops')">📝 워드로 저장</button>
+    <button class="btn-icon" onclick="exportOpsExcel()">📥 종합운영일지 엑셀 다운로드 (전체)</button>
+  </div>
+  <p class="report-hint no-print">※ 선택한 월에 저장된 모든 날짜의 데이터가 하루씩 이어지는 형태로 모아서 표시됩니다. 엑셀 다운로드는 현재까지 저장된 모든 날짜의 데이터를 날짜별 블록으로 모아 하나의 엑셀 파일로 만듭니다.</p>
+  <div id="ops-report-area"><div class="no-data">날짜를 선택하면 보고서가 표시됩니다.</div></div>
+  <div class="action-bar no-print">
+    <button class="btn-secondary" onclick="printReport('ops-rpt')">🖨️ 인쇄</button>
+  </div>
+</div>
+
+<!-- ==================== TAB 6: 월간보고서 ==================== -->
+<div id="tab-monthly-rpt" class="tab-content">
+  <div class="selector-card no-print">
+    <label>월 선택</label>
+    <div class="selector-row">
+      <select id="sel-month" onchange="loadMonthlyExtraInputs()"><option value="">-- 월 선택 --</option></select>
+      <button class="btn-primary" style="padding:8px 14px;" onclick="renderMonthlyReport()">조회</button>
+    </div>
+  </div>
+  <div class="card no-print">
+    <div class="card-header">🗑️ 월간 확정 수치 <span class="badge">올바로시스템·TMS 기준 — 월 1회 입력</span></div>
+    <div class="card-body">
+      <p class="sub-label" style="margin-bottom:8px;">탈수케이크·침사물·협잡물·탈수 응집제는 매일 기록하는 값이 아니라, 월말에 올바로시스템(폐기물처리량)·TMS 누적량을 확인해서 한 번만 입력하는 값입니다.</p>
+      <div class="form-row">
+        <div class="form-group"><label class="field-label">탈수케이크 반출량 <span class="unit">(ton)</span></label><input type="number" id="me-cake" step="0.1" placeholder="-"></div>
+        <div class="form-group"><label class="field-label">침사물 반출량 <span class="unit">(ton)</span></label><input type="number" id="me-grit" step="0.1" placeholder="-"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="field-label">협잡물 반출량 <span class="unit">(ton)</span></label><input type="number" id="me-screen" step="0.1" placeholder="-"></div>
+        <div class="form-group"><label class="field-label">탈수 응집제 사용량 <span class="unit">(kg)</span></label><input type="number" id="me-floc" step="0.1" placeholder="-"></div>
+      </div>
+      <button type="button" class="btn-secondary" onclick="saveMonthlyExtraInputs()">💾 이 달 확정 수치 저장</button>
+    </div>
+  </div>
+  <div class="report-actions no-print">
+    <button class="btn-icon" onclick="toggleReportEdit('monthly')">✏️ 편집</button>
+    <button class="btn-icon" onclick="saveReportOverride('monthly')">💾 편집내용 저장</button>
+    <button class="btn-icon" onclick="regenerateReport('monthly')">🔄 다시 생성</button>
+    <button class="btn-icon" onclick="exportReportWord('monthly')">📝 워드로 저장</button>
+    <button class="btn-icon" onclick="openCompanyModal()">📋 표지 회사명 설정</button>
+  </div>
+  <div id="monthly-report-area"><div class="no-data">월을 선택하면 보고서가 표시됩니다.</div></div>
+  <div class="action-bar no-print">
+    <button class="btn-secondary" onclick="printReport('monthly-rpt')">🖨️ 인쇄</button>
+  </div>
+</div>
+
+<!-- ==================== TAB 7: 종합 통계 (월/분기/반기/연도 — 평균값·그래프) ==================== -->
+<div id="tab-stats" class="tab-content">
+  <div class="selector-card no-print">
+    <label>기간 단위 · 기간 선택</label>
+    <div class="selector-row">
+      <select id="sel-stats-type" onchange="refreshStatsPeriodSelector()">
+        <option value="month">월별</option>
+        <option value="quarter">분기별</option>
+        <option value="half">반기별</option>
+        <option value="year">연도별</option>
+      </select>
+      <select id="sel-stats-period"><option value="">-- 기간 선택 --</option></select>
+      <button class="btn-primary" style="padding:8px 14px;" onclick="renderStatsReport()">조회</button>
+    </div>
+  </div>
+  <p class="report-hint no-print">※ 저장된 일일 데이터를 선택한 기간 단위로 자동 합산·평균한 값입니다. 그래프는 선택한 기간을 하위 구간(월별이면 일별, 분기·반기·연도별이면 월별)으로 나눠 보여줍니다.</p>
+  <div id="stats-report-area"><div class="no-data">기간을 선택하면 통계가 표시됩니다.</div></div>
+  <div class="action-bar no-print">
+    <button class="btn-secondary" onclick="printReport('stats')">🖨️ 인쇄</button>
+  </div>
+</div>
+
+<input type="file" id="photo-input" accept="image/*" capture="environment" style="display:none" onchange="handlePhotoFile(event)">
+<div class="toast" id="toast"></div>
+
+<!-- 종합운영일지 엑셀 다운로드용 (스타일 있는 xlsx 생성에는 무료 SheetJS로는 부족해 ExcelJS 사용) -->
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4/dist/exceljs.min.js"></script>
+
+<script>
+// ==================== 지역 / 처리장 마스터 데이터 ====================
+// 상사 지시가 아직 없어 실데이터는 강원도 횡성군만 채움. 다른 시/군은 UI 껍데기(비활성)만 둠.
+// 공공하수처리시설 3곳 (횡성군 전체 관할). 그룹 구분 없이 각자 별개 처리장.
+// 우항만 family를 갖는다 — 공정별 수행업무 점검 체크리스트(FAMILY_EQUIP)를 쓸 수 있는 SBR 반응조 구조라서.
+// 횡성(NPR TBCR2)·둔내(A2O)는 아직 이 체크리스트 형태로 정리되지 않아 family 없이 둔다.
+// 횡성(NPR TBCR2)·둔내(A2O)는 아직 설비별 세부 점검항목이 정리되지 않아 우선 'unknown'(공통 최소 항목)으로
+// 두고, 나중에 실제 SOP가 정해지면 FAMILY_EQUIP에 전용 항목을 추가하고 여기 family만 바꾸면 된다.
+const MAIN_PLANTS = [
+  { key: 'hs', name: '횡성', process: 'NPR TBCR2', capacity: 10800, family: 'unknown' },
+  { key: 'uh', name: '우항', process: '선회와류식 SBR (KM-SBR)', capacity: 1000, family: 'sbr' },
+  { key: 'dn', name: '둔내', process: 'A2O', capacity: 1500, family: 'unknown' },
+];
+
+// 소규모공공하수처리시설 16곳. 예전엔 "우항그룹/소규모그룹"으로 인위적으로 나눴었는데,
+// 실제로는 그런 그룹 구분이 없고 처리장마다 공법(따라서 설비 구성)이 다 다르다.
+// family: sbr(혐기·무산소·호기 반응조 + SV30 측정) / mbr(막분리 호기조, SV30 해당없음) / unknown(공법 설비 구성 확인 전 — 최소 항목만)
+const SMALL_SITES = [
+  { name: '안흥',   process: 'IC-S.B.R',      capacity: 170, family: 'sbr' },
+  { name: '갑천',   process: 'S.B.R',         capacity: 180, family: 'sbr' },
+  { name: '청일',   process: 'S.B.R',         capacity: 180, family: 'sbr' },
+  { name: '공근',   process: 'S.B.R',         capacity: 350, family: 'sbr' },
+  { name: '서원',   process: 'S.B.R',         capacity: 150, family: 'sbr' },
+  { name: '강림',   process: 'IC-S.B.R',      capacity: 110, family: 'sbr' },
+  { name: '봉덕',   process: 'KSMBR',         capacity: 50,  family: 'mbr' },
+  { name: '수백',   process: 'SMART-SBR',     capacity: 55,  family: 'sbr' },
+  { name: '두곡',   process: 'ACIA',          capacity: 40,  family: 'unknown' },
+  { name: '전재',   process: 'KSMBR',         capacity: 20,  family: 'mbr' },
+  { name: '상안',   process: 'KSMBR',         capacity: 30,  family: 'mbr' },
+  { name: '성산',   process: '경사판 SWPP',    capacity: 30,  family: 'unknown' },
+  { name: '지구',   process: '경사판 SWPP',    capacity: 45,  family: 'unknown' },
+  { name: '대관대', process: 'KMSBR',         capacity: 40,  family: 'sbr' },
+  { name: '구방',   process: 'ACIA',          capacity: 30,  family: 'unknown' },
+  { name: '삼원수', process: 'KSMBR',         capacity: 20,  family: 'mbr' },
+];
+
+// ==================== 공정 마스터 (설비 종류별 점검 체크리스트) ====================
+// 부서 분류는 항목 자체의 성격이 아니라 "누가 체크했는지"(로그인한 직원의 직무)로 결정한다.
+// 그래서 여기엔 dept 태그를 두지 않는다(renderDailyReport·readProcessTasks 참고).
+const PROCESS_MASTER = {
+  scum:        { label: '협잡물 제거기',   checks: ['가동상태 점검 (Auto-Bar 스크린)'] },
+  inflow:      { label: '유입공정',        checks: ['유입펌프 동작 점검', '유입밸브 동작 점검'] },
+  anaerobic:   { label: '혐기공정',        checks: ['DO Check', '설정Hz 확인', '교반상태 점검'] },
+  anoxic:      { label: '무산소공정',      checks: ['DO 변화값 점검'] },
+  aerobic:     { label: '호기공정',        checks: ['산소공급상태 점검'] },
+  decant:      { label: '배출공정',        checks: ['Decanter 동작상태 점검'] },
+  tp:          { label: '총인설비',        checks: ['운전상태 점검', '약품(PAC) 투입량 확인·조정'] },
+  sludge:      { label: '슬러지',          checks: ['인발량 확인 및 기록'] },
+  water:       { label: '용수공급설비',    checks: ['재이용수 사용량 확인'] },
+  tms:         { label: 'TMS설비',         checks: ['기기별 운전상태 점검'] },
+  pump:        { label: '중계펌프장',      checks: ['가동상태 점검'] },
+  disinfect:   { label: '소독설비',        checks: ['운전상태 점검'] },
+  mbr_aerobic: { label: '막분리 호기조',   checks: ['DO 측정', '막모듈 상태 확인'] },
+  filter:      { label: '섬유여과기',      checks: ['수동 역세 실시'] },
+  // 특정 설비 하나에 안 묶이는 현장 순회성 업무(판넬점검, 상등수 이송, 협잡물 제거, 채수 등).
+  misc: { label: '기타 수행업무', checks: [
+    '판넬점검',
+    '이송펌프 동작 확인 (여과수조·방류수조 등)',
+    '슬러지 저류조 상등수 이송',
+    '협잡물 제거',
+    '협잡물 스크린 세척',
+    'SV30 확인',
+    '주간 채수',
+    '월간 채수',
+    '주말 전 점검',
+  ] },
+};
+// 보고서에 항목을 표시할 때 "기타 수행업무 - " 접두어는 빼고 체크문구만 보여준다
+// (다른 카테고리는 "공정라벨 - 체크문구" 형태를 그대로 유지).
+const MISC_PREFIX = PROCESS_MASTER.misc.label + ' - ';
+function taskDisplayText(flat) {
+  return flat.startsWith(MISC_PREFIX) ? flat.slice(MISC_PREFIX.length) : flat;
+}
+// proc_tasks/proc_plans 저장 형식이 예전엔 문자열 배열이었다 — 이미 저장된 옛날 데이터를 열어도
+// 깨지지 않도록 문자열이면 {text, role: null}로 취급한다(role이 없으면 어느 부서에도 안 잡힘).
+function normEntry(e) { return typeof e === 'string' ? { text: e, role: null } : e; }
+
+// 공법 계열별 보유 설비 (사이트마다 공법이 다르므로 그룹이 아니라 family 기준으로 결정)
+const FAMILY_EQUIP = {
+  sbr: ['inflow', 'anaerobic', 'anoxic', 'aerobic', 'decant', 'tp', 'sludge', 'water', 'misc'],
+  mbr: ['inflow', 'mbr_aerobic', 'filter', 'sludge', 'water', 'misc'],
+  // ACIA·경사판 SWPP는 아직 설비 구성 확인 전이라 공통 항목만 우선 표시
+  unknown: ['inflow', 'sludge', 'water', 'misc'],
+};
+
+// 반응조(SBR) 수질 측정 항목 마스터 — 처리장마다 계측기 보유 여부가 달라 개별로 켜고 끌 수 있다.
+// (예: 수온계가 없는 현장은 수온만 꺼두는 식) 우항 포함 반응조 수질 대상 처리장 전체에 공통 적용.
+const REACTOR_METRIC_MASTER = {
+  t:     { label: '수온(℃)',   step: '0.1'  },
+  sv30:  { label: 'SV30(mL/L)', step: null   },
+  do:    { label: 'DO(mg/L)',   step: '0.01' },
+  mlss:  { label: 'MLSS(mg/L)', step: null   },
+  depth: { label: '계면(m)',    step: '0.1'  },
+};
+const ALL_REACTOR_METRIC_KEYS = Object.keys(REACTOR_METRIC_MASTER);
+
+// ==================== 처리장별 점검항목 커스터마이징 ====================
+// 현장마다 실제 설비 구성이 달라(예: 강림·안흥은 총인설비 없음) FAMILY_EQUIP 공통 목록 중
+// 필요없는 항목은 현장 담당자가 직접 끄고, 체크리스트에 없는 현장 고유 업무는 직접 추가할 수 있게 한다.
+const SITE_EQUIP_KEY = 'wt2_site_equip';
+function getSiteEquipOverrides() { return JSON.parse(localStorage.getItem(SITE_EQUIP_KEY) || '{}'); }
+function setSiteEquipOverrides(o) { localStorage.setItem(SITE_EQUIP_KEY, JSON.stringify(o)); }
+
+// ==================== 반응조 수질 — 오늘 담당 처리장 중 실제로 반응조 데이터를 넣을 곳 선택 ====================
+// 담당 처리장으로 지정됐다고 자동으로 표가 뜨는 게 아니라, 그중에서도 반응조 수질을 넣을 곳을 한 번 더 골라야 한다.
+const REACTOR_SITE_SELECTION_KEY = 'wt2_reactor_site_selection';
+function getReactorSiteSelection() { return JSON.parse(localStorage.getItem(REACTOR_SITE_SELECTION_KEY) || '[]'); }
+function setReactorSiteSelection(arr) { localStorage.setItem(REACTOR_SITE_SELECTION_KEY, JSON.stringify(arr)); }
+function toggleReactorSiteSelection(name) {
+  const cur = getReactorSiteSelection();
+  setReactorSiteSelection(cur.includes(name) ? cur.filter(s => s !== name) : [...cur, name]);
+  rerenderReactorSiteBlocksKeepValues();
+}
+
+// 최초 1회만 시딩: 강림·안흥은 총인설비가 없다는 현장 확인 내용을 기본값으로 반영.
+// 이후 사용자가 항목 설정에서 바꾸면 그 값이 우선하므로 여기서 다시 덮어쓰지 않는다.
+function seedDefaultSiteEquipOverrides() {
+  const o = getSiteEquipOverrides();
+  let changed = false;
+  ['강림', '안흥'].forEach(site => {
+    if (!o[site]) { o[site] = { disabled: ['tp'], custom: [] }; changed = true; }
+  });
+  if (changed) setSiteEquipOverrides(o);
+}
+
+function getSiteOverride(site) {
+  const o = getSiteEquipOverrides();
+  return o[site] || { disabled: [], custom: [], metricsOff: [] };
+}
+function getEffectiveEquip(site, family) {
+  const disabled = getSiteOverride(site).disabled || [];
+  return (FAMILY_EQUIP[family] || FAMILY_EQUIP.unknown).filter(k => !disabled.includes(k));
+}
+// 처리장별로 계측기 보유 여부가 달라(수온계가 없는 현장 등) 켜고 끈 반응조 측정 항목을 반영해
+// 한 번 설정해두면 매일 그 설정 그대로 "오늘 입력" 화면에 반영된다.
+function getEffectiveReactorMetrics(site) {
+  const metricsOff = getSiteOverride(site).metricsOff || [];
+  return ALL_REACTOR_METRIC_KEYS.filter(k => !metricsOff.includes(k));
+}
+
+// ==================== 설비 점검·정비 기록 (기계·전기) 설비군 마스터 ====================
+const EQUIP_CATEGORIES = [
+  '유량조정조', '중계펌프장', '반응조-송풍기·브로워', '반응조-교반기', '반응조-디켄터',
+  '반응조-정량펌프(약품)', '협잡물처리기·드럼스크린', '슬러지계통', '계측기',
+  '여과설비', '공급펌프', '전기·판넬', '환경정리(기타)',
+];
+
+function getAllSites() {
+  return SMALL_SITES.map(s => s.name);
+}
+function getSiteInfo(site) {
+  return SMALL_SITES.find(s => s.name === site) || MAIN_PLANTS.find(s => s.name === site) || null;
+}
+// 공정별 수행업무 점검(체크리스트)에 나올 수 있는 처리장 = 소규모 16곳 + family가 있는 대규모 처리장(현재는 우항뿐).
+// 대규모 처리장(횡성·우항·둔내)이 소규모보다 위에 오도록 순서를 맞춘다.
+function getProcessSites() {
+  return [...MAIN_PLANTS.filter(p => p.family), ...SMALL_SITES];
+}
+
+// ==================== 세션 & 직원 관리 ====================
+const SESSION_KEY  = 'wt2_session';
+const EMPLOYEES_KEY = 'wt2_employees';
+
+function getSession() { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
+function setSession(u) { localStorage.setItem(SESSION_KEY, JSON.stringify(u)); }
+function clearSession() { localStorage.removeItem(SESSION_KEY); }
+
+function getEmployees() { return JSON.parse(localStorage.getItem(EMPLOYEES_KEY) || '[]'); }
+function setEmployees(arr) { localStorage.setItem(EMPLOYEES_KEY, JSON.stringify(arr)); }
+
+const ROLE_LABELS = { env: '환경', mech: '기계', elec: '전기' };
+
+// 과거 버전 호환: 직원 목록이 문자열 배열이면 {name, role}로 변환
+function normalizeEmployees(arr) {
+  return (arr || []).map(e => typeof e === 'string' ? { name: e, role: 'env' } : e);
+}
+
+function initDefaultEmployees() {
+  const cur = getEmployees();
+  if (cur.length === 0) {
+    setEmployees([
+      { name: '홍길동', role: 'env' },
+      { name: '김철수', role: 'mech' },
+      { name: '이영희', role: 'elec' },
+    ]);
+  } else if (cur.some(e => typeof e === 'string')) {
+    setEmployees(normalizeEmployees(cur)); // 임시값: 실제 명단·직무로 교체 필요
+  }
+}
+
+// ==================== 직원 명단 — 구글시트로 기기간 동기화 ====================
+// localStorage는 기기·브라우저마다 따로 저장돼서 명단이 서로 안 맞는 문제가 있었다.
+// 그래서 구글시트의 "직원명단" 시트를 공용 원본으로 쓰고, 앱을 열 때마다 그걸 받아와
+// localStorage에 덮어써서 항상 모든 기기가 같은 명단을 보게 한다. 관리자가 직원을
+// 추가·삭제·직무변경 하면 그 즉시 구글시트에도 반영한다(다른 기기는 다음 접속 때 받아감).
+async function fetchRemoteEmployees() {
+  if (!SHEETS_URL) return null;
+  try {
+    const res = await fetch(`${SHEETS_URL}?action=employees&key=${encodeURIComponent(APP_KEY)}`);
+    const data = await res.json();
+    return (data && data.status === 'ok') ? data.employees : null;
+  } catch (e) {
+    return null;
+  }
+}
+async function syncEmployeesToSheet(emps) {
+  if (!SHEETS_URL) return;
+  try {
+    await fetch(SHEETS_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'save_employees', key: APP_KEY, employees: emps })
+    });
+  } catch (e) {
+    console.warn('직원 명단 동기화 실패:', e);
+  }
+}
+// 앱 시작 시 호출: 구글시트에 저장된 명단이 있으면 그걸 이 기기의 localStorage에 덮어써서
+// 모든 기기가 같은 명단을 보게 한다. 시트가 비어있으면(최초 1회) 이 기기의 기본값을 시트로 올려
+// 그때부터 공용 원본으로 삼는다.
+async function syncEmployeesOnLoad() {
+  const remote = await fetchRemoteEmployees();
+  if (remote && remote.length) {
+    setEmployees(remote);
+  } else if (remote && remote.length === 0) {
+    await syncEmployeesToSheet(getEmployees());
+  }
+  populateLoginSelect();
+}
+
+function populateLoginSelect() {
+  const sel = document.getElementById('login-select');
+  const emps = getEmployees();
+  sel.innerHTML = '<option value="">-- 이름을 선택하세요 --</option>' +
+    emps.map(e => `<option value="${e.name}">${e.name} (${ROLE_LABELS[e.role] || '환경'})</option>`).join('');
+}
+
+function onLoginSelectChange() {
+  const name = document.getElementById('login-select').value;
+  document.getElementById('btn-do-login').disabled = !name;
+}
+
+function doLogin() {
+  const name = document.getElementById('login-select').value;
+  if (!name) return;
+  const emp = getEmployees().find(e => e.name === name);
+  const session = { name, role: emp?.role || 'env', sites: [] };
+  setSession(session);
+  document.getElementById('login-overlay').classList.add('hidden');
+  applySession(session);
+  openFacilityModal(); // 로그인 직후 바로 처리장 선택 화면
+}
+
+function applySession(session) {
+  const writerEl = document.getElementById('i-writer');
+  if (writerEl && !writerEl.value) writerEl.value = session.name;
+  updateHeaderChip(session);
+  renderSiteSummary(session);
+  renderProcessAccordion(session.sites || []);
+  renderReactorSiteBlocks(session.sites || []);
+  toggleMainPlantCards(session.sites || []);
+  applyRoleHighlight(session.role);
+}
+
+// "오늘 입력" 화면은 직무와 상관없이 누구에게나 똑같이 보인다(카드를 숨기지 않음) —
+// 직무별 구분은 입력 화면이 아니라, 체크한 순간 로그인해 있던 직원의 role을 항목에 태깅해서
+// 일일업무일지 생성 단계에서만 이뤄진다(readProcessTasks/readProcessPlans, renderDailyReport 참고).
+// 설비 이상·정비 기록만 기계·전기 직원이 챙길 일이 많은 카드라 로그인 시 눈에 띄게 강조해둔다.
+function applyRoleHighlight(role) {
+  const equipCard = document.getElementById('equip-log-card');
+  if (equipCard) equipCard.classList.toggle('role-highlight', role === 'mech' || role === 'elec');
+}
+
+function updateHeaderChip(session) {
+  const sitesLabel = summarizeSites(session.sites || []);
+  document.getElementById('header-right').innerHTML = `
+    <span class="fac-tag" title="변경" onclick="openFacilityModal()">🏭 ${sitesLabel}</span>
+    <span class="name">${session.name} <small>(${ROLE_LABELS[session.role] || '환경'})</small></span>
+    <button class="btn-logout" onclick="logout()">로그아웃</button>
+  `;
+}
+
+function summarizeSites(sites) {
+  if (!sites || !sites.length) return '처리장 미선택';
+  const all = getAllSites();
+  if (sites.length === all.length) return '전체 통합';
+  if (sites.length <= 2) return sites.join(', ');
+  return `${sites[0]} 외 ${sites.length - 1}곳`;
+}
+
+function logout() {
+  if (!confirm('로그아웃 하시겠습니까?')) return;
+  clearSession();
+  document.getElementById('login-overlay').classList.remove('hidden');
+  document.getElementById('header-right').innerHTML = `<div class="header-date" id="header-date">${new Date().toISOString().slice(0,10).replace(/-/g,'.')}</div>`;
+  populateLoginSelect();
+  document.getElementById('login-select').value = '';
+  onLoginSelectChange();
+}
+
+// ==================== 처리장 선택 모달 ====================
+function openFacilityModal() {
+  renderFacilitySiteList();
+  document.getElementById('facility-modal').classList.remove('hidden');
+}
+function closeFacilityModal() {
+  document.getElementById('facility-modal').classList.add('hidden');
+}
+
+function renderFacilitySiteList() {
+  const session = getSession() || { sites: [] };
+  const el = document.getElementById('fac-site-list');
+  const siteBtn = (name) => `
+    <button type="button" class="btn-option fac-site-btn${(session.sites||[]).includes(name) ? ' selected' : ''}" data-site="${name}"
+      onclick="this.classList.toggle('selected'); syncFacAllCheckbox();">${name}</button>`;
+  el.innerHTML = `
+    <div class="fac-group-title">공공하수처리시설</div>
+    <div class="btn-group">${MAIN_PLANTS.map(p => siteBtn(p.name)).join('')}</div>
+    <div class="fac-group-title">소규모공공하수처리시설</div>
+    <div class="btn-group">${SMALL_SITES.map(s => siteBtn(s.name)).join('')}</div>
+  `;
+  syncFacAllCheckbox();
+}
+
+function syncFacAllCheckbox() {
+  const total = document.querySelectorAll('#fac-site-list .fac-site-btn').length;
+  const selected = document.querySelectorAll('#fac-site-list .fac-site-btn.selected').length;
+  document.getElementById('fac-all').checked = total > 0 && selected === total;
+}
+
+function toggleAllSites() {
+  const checkbox = document.getElementById('fac-all');
+  const willSelectAll = !checkbox.checked;
+  document.querySelectorAll('#fac-site-list .fac-site-btn').forEach(b => b.classList.toggle('selected', willSelectAll));
+  checkbox.checked = willSelectAll;
+}
+
+function confirmFacilitySelection() {
+  const sites = Array.from(document.querySelectorAll('#fac-site-list .fac-site-btn.selected')).map(b => b.dataset.site);
+  if (!sites.length) { showToast('처리장을 1곳 이상 선택하세요.', true); return; }
+  const session = getSession() || {};
+  session.sites = sites;
+  setSession(session);
+  closeFacilityModal();
+  updateHeaderChip(session);
+  renderSiteSummary(session);
+  renderProcessAccordion(sites);
+  renderReactorSiteBlocks(sites);
+  toggleMainPlantCards(sites);
+  showToast(`🏭 ${summarizeSites(sites)} 선택 완료`);
+}
+
+function renderSiteSummary(session) {
+  const el = document.getElementById('site-summary');
+  const sites = session.sites || [];
+  if (!sites.length) { el.textContent = '선택된 처리장이 없습니다. "변경" 버튼을 눌러 선택하세요.'; return; }
+  el.innerHTML = summarizeSites(sites);
+}
+
+// ==================== 공정별 수행업무 아코디언 (처리장마다 공법이 달라 개별 표시 — 소규모 16곳 + 우항) ====================
+function renderProcessAccordion(sites) {
+  const container = document.getElementById('process-accordion');
+  const targetSites = getProcessSites().filter(s => (sites || []).includes(s.name));
+  if (!targetSites.length) { container.innerHTML = '<p class="sub-label">담당 처리장을 먼저 선택하세요.</p>'; return; }
+
+  container.innerHTML = targetSites.map(site => {
+    const equip = getEffectiveEquip(site.name, site.family);
+    const customChecks = getSiteOverride(site.name).custom || [];
+    const procsHtml = equip.map(procKey => {
+      const proc = PROCESS_MASTER[procKey];
+      if (!proc) return '';
+      const checksHtml = proc.checks.map(c => `
+        <div class="check-item2" data-site="${site.name}" data-proc="${procKey}" data-text="${c.replace(/"/g,'&quot;')}">
+          <span class="check-item2-label">${c}</span>
+          <div class="check-item2-toggles">
+            <label class="chk-toggle done"><input type="checkbox" class="chk-done" onchange="onCheckToggle(this)"> 오늘 실시</label>
+            <label class="chk-toggle plan"><input type="checkbox" class="chk-plan" onchange="onCheckToggle(this)"> 명일 예정</label>
+          </div>
+        </div>`).join('');
+      // 현장에서 직접 추가한 항목(수기 등록)은 "기타 수행업무" 블록 안에 같이 표시한다.
+      const customHtml = procKey === 'misc' ? customChecks.map(c => `
+        <div class="check-item2" data-site="${site.name}" data-proc="misc" data-text="${c.replace(/"/g,'&quot;')}">
+          <span class="check-item2-label">${c} <button type="button" class="btn-icon danger" style="padding:2px 7px;font-size:10px;" onclick="removeSiteCustomCheck('${site.name}', this)">✕</button></span>
+          <div class="check-item2-toggles">
+            <label class="chk-toggle done"><input type="checkbox" class="chk-done" onchange="onCheckToggle(this)"> 오늘 실시</label>
+            <label class="chk-toggle plan"><input type="checkbox" class="chk-plan" onchange="onCheckToggle(this)"> 명일 예정</label>
+          </div>
+        </div>`).join('') : '';
+      return `
+        <div class="proc-block">
+          <div class="proc-header" onclick="toggleProcBlock(this)">${proc.label}</div>
+          <div class="proc-body">${checksHtml}${customHtml}</div>
+        </div>`;
+    }).join('');
+    return `<div class="group-block">
+      <div class="group-block-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span>${site.name} <small style="font-weight:400;">(${site.process})</small></span>
+        <button type="button" class="btn-icon" style="padding:3px 9px;font-size:11px;flex-shrink:0;" onclick="openSiteEquipModal('${site.name}', 'process')">⚙️ 항목 설정</button>
+      </div>
+      ${procsHtml}</div>`;
+  }).join('');
+}
+
+// 체크 상태(오늘 실시/명일 예정)를 유지한 채로 아코디언을 다시 그린다 —
+// 항목 설정을 바꾸거나 현장 추가 업무를 넣고 뺄 때 이미 체크해둔 항목이 사라지지 않게 한다.
+function rerenderProcessAccordionKeepChecks() {
+  const savedTasks = readProcessTasks();
+  const savedPlans = readProcessPlans();
+  renderProcessAccordion(getSession()?.sites || []);
+  restoreProcessTasks(savedTasks);
+  restoreProcessPlans(savedPlans);
+}
+
+// ==================== 처리장별 점검항목 설정 모달 ====================
+// 같은 모달을 두 군데에서 쓰지만 보여주는 내용은 진입 경로에 따라 다르다 —
+// mode='process'(공정별 수행업무 점검) → 점검 체크리스트만, mode='metric'(반응조 수질) → 측정 항목만.
+// (반응조 측정 항목 켜고 끄기는 반응조 수질 파트에만 있으면 되므로 여기서 중복 노출하지 않는다.)
+let siteEquipModalSite = null;
+let siteEquipModalMode = 'process';
+function openSiteEquipModal(site, mode) {
+  siteEquipModalSite = site;
+  siteEquipModalMode = mode || 'process';
+  document.getElementById('site-equip-title').textContent = siteEquipModalMode === 'metric'
+    ? `⚙️ ${site} — 반응조 측정 항목 설정` : `⚙️ ${site} — 점검항목 설정`;
+  renderSiteEquipModal();
+  document.getElementById('site-equip-modal').classList.remove('hidden');
+}
+function closeSiteEquipModal() {
+  document.getElementById('site-equip-modal').classList.add('hidden');
+  rerenderProcessAccordionKeepChecks();
+  rerenderReactorSiteBlocksKeepValues();
+}
+function renderSiteEquipModal() {
+  const site = siteEquipModalSite;
+  const info = getSiteInfo(site);
+  if (!info) return;
+  const override = getSiteOverride(site);
+  const showChecklist = siteEquipModalMode === 'process';
+  const showMetric = siteEquipModalMode === 'metric';
+
+  document.getElementById('site-equip-checklist-section').style.display = showChecklist ? 'block' : 'none';
+  if (showChecklist) {
+    const disabled = override.disabled || [];
+    const procKeys = FAMILY_EQUIP[info.family] || FAMILY_EQUIP.unknown;
+    document.getElementById('site-equip-proc-list').innerHTML = procKeys.map(procKey => {
+      const proc = PROCESS_MASTER[procKey];
+      if (!proc) return '';
+      const on = !disabled.includes(procKey);
+      return `<div class="check-item${on ? ' checked' : ''}" onclick="toggleSiteEquipProc('${procKey}')">
+        <input type="checkbox" ${on ? 'checked' : ''}><span>${proc.label}</span>
+      </div>`;
+    }).join('');
+    const customs = override.custom || [];
+    document.getElementById('site-equip-custom-list').innerHTML = customs.length
+      ? customs.map(c => `<div class="company-chip"><span>${c}</span><button type="button" onclick="removeSiteCustomCheckByText('${c.replace(/'/g,"\\'")}')">삭제</button></div>`).join('')
+      : '<p class="sub-label">아직 추가한 항목이 없습니다.</p>';
+  }
+
+  const metricSection = document.getElementById('site-equip-metric-section');
+  const metricKeys = showMetric ? ALL_REACTOR_METRIC_KEYS : [];
+  metricSection.style.display = metricKeys.length ? 'block' : 'none';
+  if (metricKeys.length) {
+    const metricsOff = override.metricsOff || [];
+    document.getElementById('site-equip-metric-list').innerHTML = metricKeys.map(mKey => {
+      const meta = REACTOR_METRIC_MASTER[mKey];
+      const on = !metricsOff.includes(mKey);
+      return `<div class="check-item${on ? ' checked' : ''}" onclick="toggleSiteEquipMetric('${mKey}')">
+        <input type="checkbox" ${on ? 'checked' : ''}><span>${meta.label}</span>
+      </div>`;
+    }).join('');
+  }
+}
+function toggleSiteEquipProc(procKey) {
+  const site = siteEquipModalSite;
+  const o = getSiteEquipOverrides();
+  o[site] = o[site] || { disabled: [], custom: [], metricsOff: [] };
+  const disabled = o[site].disabled || [];
+  o[site].disabled = disabled.includes(procKey) ? disabled.filter(k => k !== procKey) : [...disabled, procKey];
+  setSiteEquipOverrides(o);
+  renderSiteEquipModal();
+}
+function toggleSiteEquipMetric(metricKey) {
+  const site = siteEquipModalSite;
+  const o = getSiteEquipOverrides();
+  o[site] = o[site] || { disabled: [], custom: [], metricsOff: [] };
+  const metricsOff = o[site].metricsOff || [];
+  o[site].metricsOff = metricsOff.includes(metricKey) ? metricsOff.filter(k => k !== metricKey) : [...metricsOff, metricKey];
+  setSiteEquipOverrides(o);
+  renderSiteEquipModal();
+}
+function addSiteCustomCheck() {
+  const site = siteEquipModalSite;
+  const input = document.getElementById('site-equip-custom-input');
+  const text = input.value.trim();
+  if (!text) return;
+  const o = getSiteEquipOverrides();
+  o[site] = o[site] || { disabled: [], custom: [], metricsOff: [] };
+  if (!(o[site].custom || []).includes(text)) o[site].custom = [...(o[site].custom || []), text];
+  setSiteEquipOverrides(o);
+  input.value = '';
+  renderSiteEquipModal();
+}
+function removeSiteCustomCheckByText(text) {
+  const site = siteEquipModalSite;
+  const o = getSiteEquipOverrides();
+  if (!o[site]) return;
+  o[site].custom = (o[site].custom || []).filter(c => c !== text);
+  setSiteEquipOverrides(o);
+  renderSiteEquipModal();
+}
+// 아코디언 화면에서 바로 항목 옆 ✕로 지울 때 쓰는 버전(모달을 거치지 않음)
+function removeSiteCustomCheck(site, btnEl) {
+  if (!confirm('이 현장 추가 업무를 삭제할까요?')) return;
+  const o = getSiteEquipOverrides();
+  if (!o[site]) return;
+  const text = btnEl.closest('.check-item2').dataset.text;
+  o[site].custom = (o[site].custom || []).filter(c => c !== text);
+  setSiteEquipOverrides(o);
+  rerenderProcessAccordionKeepChecks();
+}
+
+// ==================== 반응조 수질 — 대규모(우항) + 소규모 SBR/MBR 처리장 통합 ====================
+// 오늘 담당 처리장으로 선택한 곳만 표시. 우항은 기존/증설 SBR 두 계열이라 별도 블록으로 그린다.
+function mainReactorUhBlockHtml() {
+  return `
+    <p class="sub-label">우항 <small style="color:#95a5a6;">(공공하수처리시설 — 기존/증설 SBR)</small></p>
+    <div id="ocr-banner-reactor" class="ocr-banner">🤖 AI가 사진에서 값을 읽어 채웠습니다. 확인 후 저장하세요.</div>
+    <button type="button" class="btn-secondary" style="margin-bottom:8px;" onclick="pickPhoto('reactor')">📷 사진으로 자동입력</button>
+    <div class="table-scroll">
+      <table class="data-table compact" style="min-width:220px;margin-bottom:8px;">
+        <thead><tr><th style="width:34%">기존 SBR</th><th>A 계열</th><th>B 계열</th></tr></thead>
+        <tbody>
+          <tr><td class="row-label">수온(℃)</td><td class="input-cell"><input type="number" id="r1-a-t" step="0.1" placeholder="13.2"></td><td class="input-cell"><input type="number" id="r1-b-t" step="0.1" placeholder="12.9"></td></tr>
+          <tr><td class="row-label">DO(mg/L)</td><td class="input-cell"><input type="number" id="r1-a-do" step="0.01" placeholder="2.48"></td><td class="input-cell"><input type="number" id="r1-b-do" step="0.01" placeholder="3.06"></td></tr>
+          <tr><td class="row-label">MLSS(mg/L)</td><td class="input-cell"><input type="number" id="r1-a-m" placeholder="-"></td><td class="input-cell"><input type="number" id="r1-b-m" placeholder="-"></td></tr>
+          <tr><td class="row-label">SV30(mL/L)</td><td class="input-cell"><input type="number" id="r1-a-sv30" placeholder="-"></td><td class="input-cell"><input type="number" id="r1-b-sv30" placeholder="-"></td></tr>
+          <tr><td class="row-label">계면(m)</td><td class="input-cell"><input type="number" step="0.1" id="r1-a-depth" placeholder="-"></td><td class="input-cell"><input type="number" step="0.1" id="r1-b-depth" placeholder="-"></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div id="reactor-sbr2-block" style="${sbr2Revealed.reactor ? '' : 'display:none;'}">
+      <div class="table-scroll">
+        <table class="data-table compact" style="min-width:220px;margin-bottom:8px;">
+          <thead><tr><th style="width:34%">증설 SBR</th><th>A 계열</th><th>B 계열</th></tr></thead>
+          <tbody>
+            <tr><td class="row-label">수온(℃)</td><td class="input-cell"><input type="number" id="r2-a-t" step="0.1" placeholder="12.1"></td><td class="input-cell"><input type="number" id="r2-b-t" step="0.1" placeholder="12.3"></td></tr>
+            <tr><td class="row-label">DO(mg/L)</td><td class="input-cell"><input type="number" id="r2-a-do" step="0.01" placeholder="2.48"></td><td class="input-cell"><input type="number" id="r2-b-do" step="0.01" placeholder="2.14"></td></tr>
+            <tr><td class="row-label">MLSS(mg/L)</td><td class="input-cell"><input type="number" id="r2-a-m" placeholder="-"></td><td class="input-cell"><input type="number" id="r2-b-m" placeholder="-"></td></tr>
+            <tr><td class="row-label">SV30(mL/L)</td><td class="input-cell"><input type="number" id="r2-a-sv30" placeholder="-"></td><td class="input-cell"><input type="number" id="r2-b-sv30" placeholder="-"></td></tr>
+            <tr><td class="row-label">계면(m)</td><td class="input-cell"><input type="number" step="0.1" id="r2-a-depth" placeholder="-"></td><td class="input-cell"><input type="number" step="0.1" id="r2-b-depth" placeholder="-"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <button type="button" class="btn-secondary" id="btn-reactor-sbr2-add" style="margin-top:6px;margin-bottom:14px;${sbr2Revealed.reactor ? 'display:none;' : ''}" onclick="showReactorSbr2()">+ 증설 SBR 추가</button>
+    <button type="button" class="btn-secondary" id="btn-reactor-sbr2-remove" style="margin-top:6px;margin-bottom:14px;${sbr2Revealed.reactor ? '' : 'display:none;'}" onclick="hideReactorSbr2()">− 증설 SBR 숨기기</button>
+  `;
+}
+// 우항 외의 처리장(대규모 횡성·둔내 + 소규모 16곳 전부)은 전부 같은 A지/B지 표를 쓰고,
+// 어떤 측정항목을 켜둘지는 처리장마다 "⚙️ 항목 설정"으로 직접 고른다 — 공법을 따로 안 가린다.
+function genericReactorSiteBlockHtml(site) {
+  const metrics = getEffectiveReactorMetrics(site);
+  const rowsHtml = metrics.length
+    ? metrics.map(mKey => {
+        const meta = REACTOR_METRIC_MASTER[mKey];
+        const stepAttr = meta.step ? ` step="${meta.step}"` : '';
+        return `<tr><td class="row-label">${meta.label}</td><td class="input-cell"><input type="number"${stepAttr} id="rs-${site}-a-${mKey}" placeholder="-"></td><td class="input-cell"><input type="number"${stepAttr} id="rs-${site}-b-${mKey}" placeholder="-"></td></tr>`;
+      }).join('')
+    : `<tr><td colspan="3" class="row-label">이 처리장은 측정 항목이 모두 꺼져 있습니다. "⚙️ 항목 설정"에서 켜세요.</td></tr>`;
+  return `
+    <p class="sub-label">${site} <button type="button" class="btn-icon" style="padding:2px 8px;font-size:10px;" onclick="openSiteEquipModal('${site}', 'metric')">⚙️ 항목 설정</button></p>
+    <div class="table-scroll">
+      <table class="data-table compact" style="min-width:260px;margin-bottom:12px;">
+        <thead><tr><th style="width:28%">구분</th><th>A지</th><th>B지</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>`;
+}
+function renderReactorSiteBlocks(sites) {
+  const container = document.getElementById('reactor-site-blocks');
+  if (!container) return;
+  // 후보 = 오늘 담당 처리장 전부(대규모 횡성·우항·둔내 + 소규모 16곳). 공법으로 거르지 않는다.
+  const candidateNames = sites || [];
+  if (!candidateNames.length) { container.innerHTML = '<p class="sub-label">담당 처리장을 먼저 선택하세요.</p>'; return; }
+
+  const picked = getReactorSiteSelection().filter(name => candidateNames.includes(name));
+  const pickerHtml = `
+    <p class="sub-label">오늘 반응조 수질을 입력할 처리장을 선택하세요.</p>
+    <div class="btn-group mt-3" style="margin-bottom:16px;">
+      ${candidateNames.map(name => `<button type="button" class="btn-option${picked.includes(name) ? ' selected' : ''}" onclick="toggleReactorSiteSelection('${name}')">${name}</button>`).join('')}
+    </div>`;
+  if (!picked.length) { container.innerHTML = pickerHtml; return; }
+
+  const uhHtml = picked.includes('우항') ? mainReactorUhBlockHtml() : '';
+  const genericHtml = picked.filter(name => name !== '우항').map(genericReactorSiteBlockHtml).join('');
+
+  container.innerHTML = pickerHtml + uhHtml + genericHtml;
+}
+// 우항 기존/증설 SBR 값을 재렌더링 전후로 보존한다(항목 설정 창을 여닫을 때 등 다른 처리장 설정을
+// 바꾸는 김에 renderReactorSiteBlocks가 다시 그려지면서 우항 입력값이 같이 날아가지 않게 하기 위함).
+function readMainReactorFieldsRaw(prefix) {
+  const suffixes = ['t', 'do', 'm', 'sv30', 'depth'];
+  const out = {};
+  ['a', 'b'].forEach(sk => {
+    out[sk] = {};
+    suffixes.forEach(suf => { out[sk][suf] = n(`${prefix}-${sk}-${suf}`); });
+  });
+  return out;
+}
+function restoreMainReactorFieldsRaw(prefix, data) {
+  ['a', 'b'].forEach(sk => {
+    Object.entries(data[sk]).forEach(([suf, val]) => {
+      const el = document.getElementById(`${prefix}-${sk}-${suf}`);
+      if (el && val != null) el.value = val;
+    });
+  });
+}
+// 항목 설정에서 반응조 측정 항목을 껐다 켰다 하면 표를 다시 그려야 하는데,
+// 그 과정에서 이미 입력해둔 값이 날아가지 않게 읽어뒀다가 다시 채워 넣는다.
+function rerenderReactorSiteBlocksKeepValues() {
+  const savedData = readReactorSites();
+  const savedR1 = readMainReactorFieldsRaw('r1');
+  const savedR2 = readMainReactorFieldsRaw('r2');
+  renderReactorSiteBlocks(getSession()?.sites || []);
+  restoreReactorSites(savedData);
+  restoreMainReactorFieldsRaw('r1', savedR1);
+  restoreMainReactorFieldsRaw('r2', savedR2);
+}
+function readReactorSites() {
+  const session = getSession() || {};
+  const sites = (session.sites || []).filter(name => name !== '우항');
+  const result = {};
+  sites.forEach(site => {
+    result[site] = {
+      a: { t: n(`rs-${site}-a-t`), sv30: n(`rs-${site}-a-sv30`), do: n(`rs-${site}-a-do`), mlss: n(`rs-${site}-a-mlss`), depth: n(`rs-${site}-a-depth`) },
+      b: { t: n(`rs-${site}-b-t`), sv30: n(`rs-${site}-b-sv30`), do: n(`rs-${site}-b-do`), mlss: n(`rs-${site}-b-mlss`), depth: n(`rs-${site}-b-depth`) },
+    };
+  });
+  return result;
+}
+function restoreReactorSites(data) {
+  if (!data) return;
+  Object.entries(data).forEach(([site, sk]) => {
+    ['a', 'b'].forEach(k => {
+      const v = sk[k];
+      if (!v) return;
+      const set = (field, val) => { const el = document.getElementById(`rs-${site}-${k}-${field}`); if (el && val != null) el.value = val; };
+      set('t', v.t); set('sv30', v.sv30); set('do', v.do); set('mlss', v.mlss); set('depth', v.depth);
+    });
+  });
+}
+
+function toggleProcBlock(headerEl) {
+  headerEl.parentElement.classList.toggle('open');
+}
+
+// 항목마다 "오늘 실시"(체크박스 1) / "명일 예정"(체크박스 2) 두 상태를 독립적으로 가질 수 있다.
+// 부서 분류는 항목의 성격이 아니라 "누가 체크했는지"로 정해진다 — 체크한 순간 로그인해 있던
+// 직원의 role을 그 항목에 태깅해서 저장한다(예: 이영희(환경)가 펌프점검을 했다면, 그 항목이
+// 기계 쪽 일처럼 보여도 role='env'로 저장되어 환경 일일업무일지에 들어간다).
+// 같은 날짜를 여러 직원이 이어서 입력할 때, 이미 다른 직원이 체크해서 role이 저장돼 있는 항목은
+// (여전히 체크된 상태라면) 그 role을 그대로 유지하고, 이번에 새로 체크한 항목만 현재 로그인한
+// 직원의 role로 태깅한다 — 그래서 procTaskRoleMap/procPlanRoleMap에 로드된 원본 role을 기억해둔다.
+let procTaskRoleMap = {}; // { site: { flatText: role } } — 오늘 실시
+let procPlanRoleMap = {}; // { site: { flatText: role } } — 명일 예정
+
+function flatTaskLabel(el) {
+  const procKey = el.dataset.proc;
+  const proc = PROCESS_MASTER[procKey];
+  return proc ? `${proc.label} - ${el.dataset.text}` : null;
+}
+function buildRoleMap(dataBySite) {
+  const map = {};
+  Object.entries(dataBySite || {}).forEach(([site, arr]) => {
+    map[site] = {};
+    (arr || []).map(normEntry).forEach(entry => { if (entry && entry.text) map[site][entry.text] = entry.role; });
+  });
+  return map;
+}
+function readCheckedWithRole(inputSelector, roleMap) {
+  const session = getSession() || {};
+  const result = {};
+  document.querySelectorAll('#process-accordion .check-item2 ' + inputSelector + ':checked').forEach(input => {
+    const el = input.closest('.check-item2');
+    const flat = flatTaskLabel(el);
+    if (!flat) return;
+    const site = el.dataset.site;
+    const existingRole = roleMap[site]?.[flat];
+    const role = existingRole || session.role || 'env';
+    result[site] = result[site] || [];
+    result[site].push({ text: flat, role });
+  });
+  return result;
+}
+function readProcessTasks() { return readCheckedWithRole('.chk-done', procTaskRoleMap); }
+function readProcessPlans() { return readCheckedWithRole('.chk-plan', procPlanRoleMap); }
+
+function restoreProcessTasks(procTasks) {
+  procTaskRoleMap = buildRoleMap(procTasks);
+  applyCheckState('.chk-done', 'has-done', procTasks);
+}
+function restoreProcessPlans(procPlans) {
+  procPlanRoleMap = buildRoleMap(procPlans);
+  applyCheckState('.chk-plan', 'has-plan', procPlans);
+}
+function applyCheckState(inputSelector, cssClass, dataBySite) {
+  if (!dataBySite) return;
+  document.querySelectorAll('#process-accordion .check-item2').forEach(el => {
+    const flat = flatTaskLabel(el);
+    if (!flat) return;
+    const site = el.dataset.site;
+    const on = (dataBySite[site] || []).map(normEntry).some(entry => entry.text === flat);
+    const input = el.querySelector(inputSelector);
+    if (input) input.checked = on;
+    el.classList.toggle(cssClass, on);
+    if (on) el.closest('.proc-block').classList.add('open');
+  });
+}
+function onCheckToggle(input) {
+  const el = input.closest('.check-item2');
+  el.classList.toggle('has-done', el.querySelector('.chk-done').checked);
+  el.classList.toggle('has-plan', el.querySelector('.chk-plan').checked);
+}
+
+// ==================== 공공하수처리시설 3곳(횡성·우항·둔내) 카드 표시/숨김 — 오늘 담당 처리장 선택에 연동 ====================
+function toggleMainPlantCards(sites) {
+  const has = (name) => (sites || []).includes(name);
+  const setDisplay = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? '' : 'none'; };
+  const hsOn = has('횡성'), uhOn = has('우항'), dnOn = has('둔내');
+  setDisplay('flow-plants-card', hsOn || uhOn || dnOn);
+  setDisplay('flow-tbody-hs', hsOn);
+  setDisplay('flow-tbody-uh-1', uhOn);
+  setDisplay('flow-tbody-dn', dnOn);
+  // 증설 SBR은 "우항이 선택됐고 + 사용자가 펼친 적 있음" 둘 다 참일 때만 보인다.
+  // (우항 선택 해제 시 완전히 숨기고, 다시 선택하면 이전 펼침 상태 복원)
+  setDisplay('flow-sbr2-rows', uhOn && sbr2Revealed.flow);
+  setDisplay('btn-flow-sbr2-add', uhOn && !sbr2Revealed.flow);
+  setDisplay('btn-flow-sbr2-remove', uhOn && sbr2Revealed.flow);
+  // 총 일일 유량은 기존+증설을 더한 값이라 증설 SBR을 추가했을 때만 의미가 있다.
+  setDisplay('flow-tbody-uh-tot', uhOn && sbr2Revealed.flow);
+}
+
+// ==================== 증설 SBR 섹션 접기/펼치기 (없는 처리장이 대부분이라 기본은 숨김) ====================
+// 우항 선택이 꺼졌다 켜져도 "증설 SBR을 펼친 적 있는지"를 기억해뒀다가 toggleMainPlantCards에서 복원한다.
+const sbr2Revealed = { flow: false, reactor: false };
+function showFlowSbr2() {
+  sbr2Revealed.flow = true;
+  document.getElementById('flow-sbr2-rows').style.display = '';
+  document.getElementById('flow-tbody-uh-tot').style.display = '';
+  document.getElementById('btn-flow-sbr2-add').style.display = 'none';
+  document.getElementById('btn-flow-sbr2-remove').style.display = '';
+}
+function hideFlowSbr2() {
+  if (!confirm('증설 SBR 입력값을 지우고 섹션을 숨길까요?')) return;
+  document.querySelectorAll('#flow-sbr2-rows input, #flow-tbody-uh-tot input').forEach(el => el.value = '');
+  sbr2Revealed.flow = false;
+  document.getElementById('flow-sbr2-rows').style.display = 'none';
+  document.getElementById('flow-tbody-uh-tot').style.display = 'none';
+  document.getElementById('btn-flow-sbr2-add').style.display = '';
+  document.getElementById('btn-flow-sbr2-remove').style.display = 'none';
+}
+function showReactorSbr2() {
+  sbr2Revealed.reactor = true;
+  document.getElementById('reactor-sbr2-block').style.display = '';
+  document.getElementById('btn-reactor-sbr2-add').style.display = 'none';
+  document.getElementById('btn-reactor-sbr2-remove').style.display = '';
+}
+function hideReactorSbr2() {
+  if (!confirm('증설 SBR 입력값을 지우고 섹션을 숨길까요?')) return;
+  document.querySelectorAll('#reactor-sbr2-block input').forEach(el => el.value = '');
+  sbr2Revealed.reactor = false;
+  document.getElementById('reactor-sbr2-block').style.display = 'none';
+  document.getElementById('btn-reactor-sbr2-add').style.display = '';
+  document.getElementById('btn-reactor-sbr2-remove').style.display = 'none';
+}
+function resetSbr2Visibility() {
+  sbr2Revealed.flow = false;
+  sbr2Revealed.reactor = false;
+  document.getElementById('flow-sbr2-rows').style.display = 'none';
+  document.getElementById('flow-tbody-uh-tot').style.display = 'none';
+  document.getElementById('btn-flow-sbr2-add').style.display = '';
+  document.getElementById('btn-flow-sbr2-remove').style.display = 'none';
+  document.getElementById('reactor-sbr2-block').style.display = 'none';
+  document.getElementById('btn-reactor-sbr2-add').style.display = '';
+  document.getElementById('btn-reactor-sbr2-remove').style.display = 'none';
+}
+function revealSbr2IfHasData(rec) {
+  const hasFlowSbr2 = [rec.flow?.s2_in_d, rec.flow?.s2_out_d].some(v => v != null);
+  if (hasFlowSbr2) showFlowSbr2();
+  const r2 = rec.reactor?.r2 || {};
+  const hasReactorSbr2 = ['a', 'b'].some(k => Object.values(r2[k] || {}).some(v => v != null));
+  if (hasReactorSbr2) showReactorSbr2();
+}
+
+// ==================== 명일 예정 업무 — 자주 쓰는 문구 버튼 ====================
+// ==================== 설비 점검·정비 기록 (기계·전기) ====================
+let equipLogState = [];
+let equipLogSeq = 0;
+
+function addEquipRow() {
+  equipLogState.push({ id: ++equipLogSeq, cat: EQUIP_CATEGORIES[0], name: '', status: '', note: '' });
+  renderEquipLog();
+}
+function removeEquipRow(id) {
+  equipLogState = equipLogState.filter(r => r.id !== id);
+  renderEquipLog();
+}
+function updateEquipField(id, field, value) {
+  const r = equipLogState.find(r => r.id === id);
+  if (r) r[field] = value;
+}
+function setEquipStatus(id, status, btnEl) {
+  const r = equipLogState.find(r => r.id === id);
+  if (r) r.status = status;
+  btnEl.closest('.equip-status-group').querySelectorAll('.btn-option').forEach(b => b.classList.remove('selected'));
+  btnEl.classList.add('selected');
+}
+function renderEquipLog() {
+  const el = document.getElementById('equip-log-list');
+  if (!el) return;
+  if (!equipLogState.length) { el.innerHTML = '<p class="sub-label">이상·정비 사항이 없으면 비워두세요. 있을 경우 "+ 항목 추가"로 입력하세요.</p>'; return; }
+  el.innerHTML = equipLogState.map(r => `
+    <div class="equip-row">
+      <button type="button" class="btn-icon danger" onclick="removeEquipRow(${r.id})">삭제</button>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="field-label">설비군</label>
+          <select onchange="updateEquipField(${r.id},'cat',this.value)">
+            ${EQUIP_CATEGORIES.map(c => `<option value="${c}"${r.cat===c?' selected':''}>${c}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label">세부 설비명</label>
+          <input type="text" value="${r.name || ''}" placeholder="예: 701 중계펌프장 플루트 수위계" oninput="updateEquipField(${r.id},'name',this.value)">
+        </div>
+      </div>
+      <label class="field-label">점검 결과</label>
+      <div class="btn-group equip-status-group mt-3" style="margin-bottom:8px;">
+        <button type="button" class="btn-option${r.status==='정상'?' selected':''}" onclick="setEquipStatus(${r.id},'정상',this)">🟢 정상</button>
+        <button type="button" class="btn-option${r.status==='이상발견'?' selected':''}" onclick="setEquipStatus(${r.id},'이상발견',this)">🟡 이상발견</button>
+        <button type="button" class="btn-option${r.status==='조치완료'?' selected':''}" onclick="setEquipStatus(${r.id},'조치완료',this)">🔧 조치완료</button>
+      </div>
+      <textarea placeholder="점검·이상·조치 내용" oninput="updateEquipField(${r.id},'note',this.value)">${r.note || ''}</textarea>
+    </div>`).join('');
+}
+function readEquipLog() {
+  return equipLogState.map(({ cat, name, status, note }) => ({ cat, name, status, note }));
+}
+function restoreEquipLog(arr) {
+  equipLogState = (arr || []).map(r => Object.assign({ id: ++equipLogSeq }, r));
+  renderEquipLog();
+}
+
+// ==================== DATA LAYER ====================
+const DB_KEY = 'wt2_ops_db';
+
+function getRecords() { return JSON.parse(localStorage.getItem(DB_KEY) || '[]'); }
+function setRecords(arr) { localStorage.setItem(DB_KEY, JSON.stringify(arr)); }
+function getRecord(date) { return getRecords().find(r => r.date === date) || null; }
+function upsertRecord(rec) {
+  const arr = getRecords();
+  const i = arr.findIndex(r => r.date === rec.date);
+  if (i >= 0) arr[i] = rec;
+  else arr.push(rec);
+  arr.sort((a, b) => a.date.localeCompare(b.date));
+  setRecords(arr);
+}
+function deleteRecord(date) { setRecords(getRecords().filter(r => r.date !== date)); }
+
+// ==================== HELPERS ====================
+function n(id) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const v = parseFloat(el.value);
+  return isNaN(v) ? null : v;
+}
+function s(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+function fmt(v, dec=1) { return v == null ? '-' : Number(v).toFixed(dec); }
+function fmtDate(d) { return !d ? '' : d.replace(/-/g, '.'); }
+// "2026-03-03" -> "26. 03. 03" (일일업무일지 표지 문구용, 원본 hwp 표기와 동일)
+function fmtDateShort(d) { if (!d) return ''; const [y,m,day] = d.split('-'); return `${y.slice(2)}. ${m}. ${day}`; }
+
+// ==================== 표지 (주간업무보고 · 월간보고서) — 원본 hwp 표지 그대로 재현 ====================
+function reportCoverHtml(orgLine, titleLine, opts) {
+  opts = opts || {};
+  const orgLineHtml = orgLine ? `<div class="cover-org">[${orgLine}]</div>` : '';
+  return `
+    <div class="report-cover">
+      <div class="cover-tables">
+        <table class="cover-doc-table">
+          <tr><td class="k">등록번호</td><td></td></tr>
+          <tr><td class="k">등록일자</td><td>${opts.regDate || ''}</td></tr>
+          <tr><td class="k">결재일자</td><td>${opts.decDate || ''}</td></tr>
+          <tr><td class="k">공개구분</td><td>비공개</td></tr>
+        </table>
+        <table class="cover-doc-table">
+          <tr><th>기 안</th><th>검 토</th><th>결 재</th></tr>
+          <tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>
+          <tr><td class="k" colspan="1">협조자</td><td colspan="2">&nbsp;</td></tr>
+        </table>
+      </div>
+      <div class="cover-bar-gradient"></div>
+      ${orgLineHtml}
+      <div class="cover-title">${titleLine}</div>
+      <div class="cover-bar-solid"></div>
+      ${coverCompanyLinesHtml()}
+    </div>`;
+}
+function reportChapterHtml(num, title) {
+  return `<div class="report-chapter"><span class="num">${num}</span><span class="ttl">${title}</span></div>`;
+}
+// 월간보고서 표지 — 등록번호/기안 표 없이 제목·발행월·회사명만 있는 원본 구조
+function reportCoverSimpleHtml(orgLine, titleLines, dateLine) {
+  return `
+    <div class="report-cover" style="text-align:center;padding-top:60px;">
+      <div style="font-size:20px;font-weight:700;margin-bottom:100px;">${orgLine}</div>
+      ${titleLines.map(t => `<div style="font-size:30px;font-weight:800;margin-bottom:14px;">${t}</div>`).join('')}
+      <div style="font-size:16px;font-weight:600;margin:14px 0 160px;">${dateLine}</div>
+      <div class="cover-company">횡 성 군</div>
+      ${coverCompanyLinesHtml()}
+    </div>`;
+}
+
+// ==================== 표지 협력사명 설정 (사업장마다 협력사 구성이 달라 편집 가능하게 함) ====================
+// ㈜ 에코이에스는 모든 사업장 공통 고정 표기, 그 외 회사명은 사업장별로 추가·삭제 가능
+const COVER_FIXED_COMPANY = '㈜ 에코이에스';
+function getCoverExtraCompanies() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('coverExtraCompanies'));
+    return Array.isArray(raw) ? raw : ['㈜ 동성환경엔지니어링'];
+  } catch { return ['㈜ 동성환경엔지니어링']; }
+}
+function setCoverExtraCompanies(arr) {
+  localStorage.setItem('coverExtraCompanies', JSON.stringify(arr));
+}
+function coverCompanyLinesHtml() {
+  const companies = [...getCoverExtraCompanies(), COVER_FIXED_COMPANY];
+  return companies.map(c => `<div class="cover-company">${c}</div>`).join('');
+}
+function openCompanyModal() {
+  renderCompanyChipList();
+  document.getElementById('company-modal').classList.remove('hidden');
+}
+function closeCompanyModal() {
+  document.getElementById('company-modal').classList.add('hidden');
+}
+function renderCompanyChipList() {
+  const list = getCoverExtraCompanies();
+  const el = document.getElementById('company-chip-list');
+  el.innerHTML = (list.length ? list : []).map((c, i) => `
+    <div class="company-chip"><span>${c}</span><button type="button" onclick="removeCompanyChip(${i})">✕</button></div>
+  `).join('') + `<div class="company-chip company-chip-fixed"><span>${COVER_FIXED_COMPANY} (고정)</span></div>`;
+}
+function addCompanyChip() {
+  const input = document.getElementById('company-name-input');
+  const name = input.value.trim();
+  if (!name) return;
+  const list = getCoverExtraCompanies();
+  list.push(name);
+  setCoverExtraCompanies(list);
+  input.value = '';
+  renderCompanyChipList();
+}
+function removeCompanyChip(i) {
+  const list = getCoverExtraCompanies();
+  list.splice(i, 1);
+  setCoverExtraCompanies(list);
+  renderCompanyChipList();
+}
+function closeCompanyModalAndRefresh() {
+  closeCompanyModal();
+  if (document.getElementById('tab-weekly-rpt').classList.contains('active')) renderWeeklyReport();
+  if (document.getElementById('tab-monthly-rpt').classList.contains('active')) renderMonthlyReport();
+  showToast('📋 표지 회사명이 적용되었습니다.');
+}
+function selectOne(btn, gid) {
+  document.querySelectorAll('#' + gid + ' .btn-option').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+}
+function showToast(msg, isError) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '');
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ==================== TAB SWITCHING ====================
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  const tab = document.getElementById('tab-' + name);
+  if (tab) tab.classList.add('active');
+  if (btn) btn.classList.add('active');
+
+  if (name === 'input') { document.getElementById('i-date').value = new Date().toISOString().split('T')[0]; autoLoadTodayOnOpen(); }
+  if (name === 'records') renderRecordsList();
+  if (name === 'daily-rpt') refreshDateSelectors();
+  if (name === 'weekly-rpt') refreshWeekSelector();
+  if (name === 'monthly-rpt' || name === 'ops-rpt') refreshMonthSelector();
+  if (name === 'stats') refreshStatsPeriodSelector();
+}
+
+// ==================== READ / FILL FORM ====================
+function readForm() {
+  const session = getSession() || {};
+  const sites = session.sites || [];
+  return {
+    date: s('i-date'),
+    writer: s('i-writer'),
+    writer_role: session.role || '',
+    duty: s('i-duty'),
+    manager: s('i-manager'),
+    weather: document.querySelector('#weather-group .btn-option.selected')?.textContent.trim() || '',
+    temp_min: n('i-tmin'),
+    temp_max: n('i-tmax'),
+
+    region: '강원도', city: '횡성군',
+    sites: sites,
+    proc_tasks: readProcessTasks(),
+    proc_plans: readProcessPlans(),
+    equip_log: readEquipLog(),
+
+    flow: {
+      s1_in_d: n('f-s1-in-d'),
+      s1_out_d: n('f-s1-out-d'),
+      s2_in_d: n('f-s2-in-d'),
+      s2_out_d: n('f-s2-out-d'),
+      tot_in_d: n('f-tot-in-d'),
+      tot_out_d: n('f-tot-out-d'),
+    },
+    reactor: {
+      r1: {
+        a: { t: n('r1-a-t'), do: n('r1-a-do'), m: n('r1-a-m'), sv30: n('r1-a-sv30'), depth: n('r1-a-depth') },
+        b: { t: n('r1-b-t'), do: n('r1-b-do'), m: n('r1-b-m'), sv30: n('r1-b-sv30'), depth: n('r1-b-depth') }
+      },
+      r2: {
+        a: { t: n('r2-a-t'), do: n('r2-a-do'), m: n('r2-a-m'), sv30: n('r2-a-sv30'), depth: n('r2-a-depth') },
+        b: { t: n('r2-b-t'), do: n('r2-b-do'), m: n('r2-b-m'), sv30: n('r2-b-sv30'), depth: n('r2-b-depth') }
+      }
+    },
+    reactor_sites: readReactorSites(),
+    sludge: {
+      s1_d: n('s-s1-d'), s1_a: n('s-s1-a'),
+      s2_d: n('s-s2-d'), s2_a: n('s-s2-a'),
+      tot_d: n('s-tot-d'), tot_a: n('s-tot-a'),
+    },
+    chemicals: {
+      s1_pac_d: n('c-s1-pac-d'), s1_pac_a: n('c-s1-pac-a'),
+      s1_poly_d: n('c-s1-poly-d'), s1_poly_a: n('c-s1-poly-a'),
+      s2_pac_d: n('c-s2-pac-d'), s2_pac_a: n('c-s2-pac-a'),
+      reuse_d: n('c-reuse-d'), reuse_a: n('c-reuse-a'),
+    },
+    power: { d: n('e-d'), a: n('e-a') },
+    flow_hs: { in_d: n('f-hs-in-d'), out_d: n('f-hs-out-d') },
+    flow_dn: { in_d: n('f-dn-in-d'), out_d: n('f-dn-out-d') },
+    wq: {
+      hs: { bod: n('wq-hs-bod'), toc: n('wq-hs-toc'), ss: n('wq-hs-ss'), tn: n('wq-hs-tn'), tp: n('wq-hs-tp'), col: n('wq-hs-col') },
+      uh: { bod: n('wq-uh-bod'), toc: n('wq-uh-toc'), ss: n('wq-uh-ss'), tn: n('wq-uh-tn'), tp: n('wq-uh-tp'), col: n('wq-uh-col') },
+      dn: { bod: n('wq-dn-bod'), toc: n('wq-dn-toc'), ss: n('wq-dn-ss'), tn: n('wq-dn-tn'), tp: n('wq-dn-tp'), col: n('wq-dn-col') },
+    },
+    extra_work: s('o-extra-work'),
+    special: s('o-special'),
+    suggestion: s('o-suggestion'),
+  };
+}
+
+function fillForm(rec) {
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v != null && !el.readOnly) el.value = v; };
+  set('i-writer', rec.writer); set('i-duty', rec.duty); set('i-manager', rec.manager);
+  set('i-tmin', rec.temp_min); set('i-tmax', rec.temp_max);
+
+  document.querySelectorAll('#weather-group .btn-option').forEach(b => {
+    b.classList.toggle('selected', b.textContent.trim() === rec.weather);
+  });
+
+  if (rec.sites && rec.sites.length) {
+    const session = getSession() || {};
+    session.sites = rec.sites;
+    setSession(session);
+    updateHeaderChip(session);
+    renderSiteSummary(session);
+    renderProcessAccordion(rec.sites);
+    renderReactorSiteBlocks(rec.sites);
+    toggleMainPlantCards(rec.sites);
+  }
+  restoreProcessTasks(rec.proc_tasks);
+  restoreProcessPlans(rec.proc_plans);
+  restoreEquipLog(rec.equip_log);
+  restoreReactorSites(rec.reactor_sites);
+  revealSbr2IfHasData(rec);
+
+  set('o-extra-work', rec.extra_work); set('o-special', rec.special); set('o-suggestion', rec.suggestion);
+
+  const f = rec.flow || {};
+  ['s1-in-d','s1-out-d','s2-in-d','s2-out-d','tot-in-d','tot-out-d']
+    .forEach(k => set('f-' + k, f[k.replace(/-/g,'_')]));
+
+  const setReactor = (prefix, data) => {
+    if (!data) return;
+    Object.entries(data).forEach(([k, v]) => set(prefix + '-' + k.replace(/_/g,'-'), v));
+  };
+  if (rec.reactor) {
+    ['a','b'].forEach(sk => setReactor('r1-' + sk, rec.reactor.r1?.[sk]));
+    ['a','b'].forEach(sk => setReactor('r2-' + sk, rec.reactor.r2?.[sk]));
+  }
+
+  const sl = rec.sludge || {};
+  ['s1-d','s1-a','s2-d','s2-a','tot-d','tot-a'].forEach(k => set('s-' + k, sl[k.replace(/-/g,'_')]));
+
+  const ch = rec.chemicals || {};
+  ['s1-pac-d','s1-pac-a','s1-poly-d','s1-poly-a','s2-pac-d','s2-pac-a','reuse-d','reuse-a']
+    .forEach(k => set('c-' + k, ch[k.replace(/-/g,'_')]));
+
+  set('e-d', rec.power?.d); set('e-a', rec.power?.a);
+
+  const fh = rec.flow_hs || {};
+  set('f-hs-in-d', fh.in_d); set('f-hs-out-d', fh.out_d);
+  const fd = rec.flow_dn || {};
+  set('f-dn-in-d', fd.in_d); set('f-dn-out-d', fd.out_d);
+
+  const wq = rec.wq || {};
+  ['hs','uh','dn'].forEach(loc => {
+    const q = wq[loc] || {};
+    ['bod','toc','ss','tn','tp','col'].forEach(m => set(`wq-${loc}-${m}`, q[m]));
+  });
+}
+
+// ==================== GOOGLE SHEETS SYNC ====================
+// report-app.html과 동일한 Apps Script 배포 URL. doPost에 action 분기가 추가되어 있어야 함(google-apps-script.js 참고).
+const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbz3dF9AuiHv_nOGBAc0EGj-BoOT0aN7hkl3gA-wIbFbzWek-eUvmYEkovqY37pmHTO0/exec';
+// google-apps-script.js의 APP_KEY와 반드시 동일해야 함. 유출 의심되면 양쪽을 같이 바꾸고 재배포.
+const APP_KEY = 'hs-uh-bf9969bb04f1';
+
+async function syncToSheets(rec, changes) {
+  if (!SHEETS_URL) return false;
+  try {
+    const base = changes && changes.length ? Object.assign({}, rec, { __changes: changes }) : rec;
+    const payload = Object.assign({}, base, { key: APP_KEY });
+    await fetch(SHEETS_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
+    return true;
+  } catch (e) {
+    console.warn('Sheets 전송 실패:', e);
+    return false;
+  }
+}
+
+async function fetchRemoteRecord(date) {
+  if (!SHEETS_URL) return null;
+  try {
+    const res = await fetch(`${SHEETS_URL}?action=get&date=${encodeURIComponent(date)}&key=${encodeURIComponent(APP_KEY)}`);
+    const data = await res.json();
+    return (data && data.status === 'ok') ? data.record : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function logReportOverride(type, reportKey, before, after) {
+  if (!SHEETS_URL) return;
+  try {
+    const writer = getSession()?.name || '';
+    await fetch(SHEETS_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'override_log', reportType: type, key: APP_KEY, reportKey, writer, before, after })
+    });
+  } catch (e) {
+    console.warn('수정이력 전송 실패:', e);
+  }
+}
+
+// ==================== 입력값 변경분 추적 (누가 무엇을 고쳤는지 수정이력 시트에 남기기 위함) ====================
+// 이주임이 오늘치를 입력 → 정대리·박과장이 이어서 열어 검토/수정하는 흐름을 지원.
+// 폼을 불러온 시점의 스냅샷과, 저장 시점의 값을 비교해 바뀐 필드만 골라낸다.
+let editSnapshot = null;
+let editSnapshotDate = null;
+
+function flattenRecord(obj, prefix) {
+  prefix = prefix || '';
+  const out = {};
+  if (obj == null || typeof obj !== 'object') { out[prefix] = obj; return out; }
+  if (Array.isArray(obj)) { out[prefix] = JSON.stringify(obj); return out; }
+  Object.keys(obj).forEach(k => {
+    const path = prefix ? prefix + '.' + k : k;
+    const v = obj[k];
+    if (v && typeof v === 'object') Object.assign(out, flattenRecord(v, path));
+    else out[path] = v;
+  });
+  return out;
+}
+function diffFlatRecords(beforeFlat, afterFlat) {
+  const keys = new Set([...Object.keys(beforeFlat), ...Object.keys(afterFlat)]);
+  const changes = [];
+  keys.forEach(k => {
+    const b = beforeFlat[k] ?? '', a = afterFlat[k] ?? '';
+    if (String(b) !== String(a)) changes.push({ field: k, before: b, after: a });
+  });
+  return changes;
+}
+function setEditSnapshot(rec) {
+  editSnapshot = flattenRecord(rec);
+  editSnapshotDate = rec.date;
+}
+
+// ==================== SAVE / LOAD ====================
+async function saveToday() {
+  document.getElementById('i-date').value = new Date().toISOString().split('T')[0];
+  const rec = readForm();
+  if (!rec.date) { showToast('날짜를 입력해주세요.', true); return; }
+  if (!rec.sites.length) { showToast('담당 처리장을 먼저 선택하세요.', true); return; }
+  const existing = getRecord(rec.date);
+  if (existing && editSnapshotDate !== rec.date) {
+    if (!confirm(`${rec.date} 데이터가 이미 있습니다. 불러오지 않은 상태로 저장하면 기존 내용을 덮어씁니다. 계속할까요?`)) return;
+  }
+  // 같은 날짜에 환경·기계·전기 담당자가 각자 다른 처리장을 이어서 입력할 수 있으므로,
+  // 그날 실제로 기록을 남긴 모든 직무·처리장을 누적해서 기억해둔다. 마지막 저장자의 값으로
+  // 통째로 덮어쓰면 먼저 입력한 사람의 처리장·점검 기록이 일일업무일지에서 사라지기 때문에,
+  // 이번에 입력 화면에 떠 있던 처리장만 최신값으로 갱신하고 나머지 처리장은 기존 값을 그대로 둔다.
+  const prevRoles = existing ? (existing.writer_roles || (existing.writer_role ? [existing.writer_role] : [])) : [];
+  rec.writer_roles = Array.from(new Set([...prevRoles, rec.writer_role].filter(Boolean)));
+  rec.sites = Array.from(new Set([...(existing?.sites || []), ...rec.sites]));
+  rec.proc_tasks = Object.assign({}, existing?.proc_tasks || {}, rec.proc_tasks || {});
+  rec.proc_plans = Object.assign({}, existing?.proc_plans || {}, rec.proc_plans || {});
+  rec.reactor_sites = Object.assign({}, existing?.reactor_sites || {}, rec.reactor_sites || {});
+
+  const changes = (editSnapshotDate === rec.date) ? diffFlatRecords(editSnapshot, flattenRecord(rec)) : [];
+  upsertRecord(rec);
+  const synced = await syncToSheets(rec, changes);
+  setEditSnapshot(rec);
+  hideOcrBanners();
+  const changeMsg = changes.length ? ` (수정 ${changes.length}건 이력 저장됨)` : '';
+  showToast(synced ? `✅ ${rec.date} 저장 및 서버 전송 완료!${changeMsg}` : `✅ ${rec.date} 저장 완료!`);
+}
+
+async function loadTodayRecord() {
+  const date = s('i-date');
+  if (!date) { showToast('날짜를 먼저 선택하세요.', true); return; }
+  showToast('📂 불러오는 중...');
+  const remote = await fetchRemoteRecord(date);
+  const rec = remote || getRecord(date);
+  if (!rec) { showToast('해당 날짜의 저장 데이터가 없습니다.', true); return; }
+  fillForm(rec);
+  setEditSnapshot(rec);
+  showToast(`📂 ${date} 데이터 불러왔습니다. 확인 후 필요한 부분만 수정하세요.`);
+}
+
+async function loadRecordToForm(date) {
+  const remote = await fetchRemoteRecord(date);
+  const rec = remote || getRecord(date);
+  if (!rec) return;
+  fillForm(rec);
+  setEditSnapshot(rec);
+  switchTab('input', document.querySelectorAll('.tab-btn')[0]);
+  showToast(`📂 ${date} 불러왔습니다. 확인 후 필요한 부분만 수정하세요.`);
+}
+
+// 같은 날짜에 이미 데이터가 있으면(다른 직원이 먼저 입력한 경우 포함) 자동으로 불러와
+// 검토·수정 흐름이 되도록 한다. 없으면 빈 폼으로 시작.
+async function autoLoadTodayOnOpen() {
+  const date = s('i-date');
+  if (!date) return;
+  const remote = await fetchRemoteRecord(date);
+  const rec = remote || getRecord(date);
+  if (rec) {
+    fillForm(rec);
+    setEditSnapshot(rec);
+    showToast(`📋 ${date} 기존 입력 데이터를 불러왔습니다. 확인 후 필요한 부분만 수정하세요.`);
+  } else {
+    editSnapshot = null;
+    editSnapshotDate = null;
+  }
+}
+
+function resetInput() {
+  document.getElementById('tab-input').querySelectorAll('input[type="number"], input[type="text"], textarea').forEach(el => {
+    if (!el.readOnly) el.value = '';
+  });
+  document.querySelectorAll('#weather-group .btn-option').forEach(el => el.classList.remove('selected'));
+  document.querySelectorAll('#weather-group .btn-option')[0].classList.add('selected');
+  document.querySelectorAll('#process-accordion .check-item2').forEach(el => {
+    el.classList.remove('has-done', 'has-plan');
+    el.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+  });
+  procTaskRoleMap = {};
+  procPlanRoleMap = {};
+  equipLogState = [];
+  renderEquipLog();
+  resetSbr2Visibility();
+  hideOcrBanners();
+  document.getElementById('i-date').value = new Date().toISOString().split('T')[0];
+}
+
+// ==================== RECORDS LIST ====================
+function renderRecordsList() {
+  const arr = getRecords();
+  const el = document.getElementById('records-list');
+  if (!arr.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>저장된 데이터가 없습니다.<br>오늘 입력 탭에서 데이터를 저장해주세요.</p></div>';
+    return;
+  }
+  el.innerHTML = [...arr].reverse().map(rec => `
+    <div class="record-item">
+      <div>
+        <div class="date">${rec.date}</div>
+        <div class="meta">${summarizeSites(rec.sites)} · ${rec.writer || ''} · ${rec.weather || ''} · 유입 ${fmt(rec.flow?.tot_in_d,0)}㎥ · 방류 ${fmt(rec.flow?.tot_out_d,0)}㎥ · 전력 ${fmt(rec.power?.d,0)}kWh</div>
+      </div>
+      <div class="actions">
+        <button class="btn-icon" onclick="loadRecordToForm('${rec.date}')">수정</button>
+        <button class="btn-icon danger" onclick="deleteRecordConfirm('${rec.date}')">삭제</button>
+      </div>
+    </div>
+  `).join('');
+}
+function deleteRecordConfirm(date) {
+  if (confirm(`${date} 데이터를 삭제할까요?`)) {
+    deleteRecord(date);
+    renderRecordsList();
+    refreshAllSelectors();
+    showToast(`🗑️ ${date} 삭제됨`);
+  }
+}
+
+// ==================== DATE / WEEK / MONTH SELECTORS ====================
+function refreshDateSelectors() {
+  const dates = getRecords().map(r => r.date).reverse();
+  const opts = ['<option value="">-- 날짜 선택 --</option>', ...dates.map(d => `<option value="${d}">${d}</option>`)].join('');
+  ['sel-daily-date'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+}
+function getWeekKey(dateStr) {
+  const d = new Date(dateStr);
+  const day = d.getDay() || 7;
+  const mon = new Date(d); mon.setDate(d.getDate() - day + 1);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  const fmt2 = dt => `${dt.getMonth()+1}.${String(dt.getDate()).padStart(2,'0')}`;
+  const key = mon.toISOString().split('T')[0];
+  const label = `${mon.getFullYear()}.${fmt2(mon)} ~ ${fmt2(sun)}`;
+  return { key, label };
+}
+function refreshWeekSelector() {
+  const weeks = new Map();
+  getRecords().forEach(r => { const { key, label } = getWeekKey(r.date); if (!weeks.has(key)) weeks.set(key, label); });
+  const opts = ['<option value="">-- 주간 선택 --</option>', ...[...weeks.entries()].reverse().map(([k,l]) => `<option value="${k}">${l}</option>`)].join('');
+  document.getElementById('sel-week').innerHTML = opts;
+}
+function refreshMonthSelector() {
+  const months = new Map();
+  getRecords().forEach(r => { const ym = r.date.slice(0,7); if (!months.has(ym)) months.set(ym, `${ym.slice(0,4)}년 ${parseInt(ym.slice(5))}월`); });
+  const opts = ['<option value="">-- 월 선택 --</option>', ...[...months.entries()].reverse().map(([k,l]) => `<option value="${k}">${l}</option>`)].join('');
+  ['sel-month','sel-ops-month'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
+}
+function refreshAllSelectors() { refreshDateSelectors(); refreshWeekSelector(); refreshMonthSelector(); }
+
+// ==================== REPORT HELPERS ====================
+function rtbl(rows, heads) {
+  const th = heads.map(h => `<th>${h}</th>`).join('');
+  const tr = rows.map(r => '<tr>' + r.map((c,i) => i===0 ? `<td class="lc">${c}</td>` : `<td>${c}</td>`).join('') + '</tr>').join('');
+  return `<table class="report-table"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table>`;
+}
+function reactorHtml(rec) {
+  const series = ['a','b'];
+  const metrics = [['수온(℃)','t',1],['DO(mg/L)','do',2],['MLSS(mg/L)','m',0],['SV30(mL/L)','sv30',0],['계면(m)','depth',1]];
+  const head = ['구 분','A 계열','B 계열'];
+  const buildTable = (rKey, label) => {
+    const rows = metrics.map(([name, mKey, dec]) => [
+      name, ...series.map(sk => fmt(rec.reactor?.[rKey]?.[sk]?.[mKey], dec))
+    ]);
+    return `<p style="font-size:11px;color:#7f8c8d;margin:5px 0 3px;">${label}</p>${rtbl(rows, head)}`;
+  };
+  return buildTable('r1','기존 SBR') + buildTable('r2','증설 SBR');
+}
+const DAY_KR = ['일','월','화','수','목','금','토'];
+function dayKr(dateStr) { return DAY_KR[new Date(dateStr).getDay()] + '요일'; }
+function facilityTitle(rec) {
+  const sites = summarizeSites(rec?.sites || (getSession()?.sites) || []);
+  return `강원도 횡성군 ${sites} 처리시설`;
+}
+
+// ==================== 일일업무일지 REPORT ====================
+// 환경/기계·전기 두 화면 모두 구분·실시사항·예정사항·비고 4열, 표 하나로 구성한다.
+// 부서 분류는 항목의 성격이 아니라 "체크한 순간 로그인해 있던 직원의 role"로 정해진다
+// (readProcessTasks/readProcessPlans에서 항목마다 role을 태깅해서 저장함). 그래서 예를 들어
+// 이영희(환경)가 펌프점검을 했다면, 그 항목이 기계 쪽 일처럼 보여도 환경 일일업무일지에 들어간다.
+// 기계·전기 쪽 실시사항에는 그날의 설비 이상·정비 기록(equip_log)도 같은 표의 행으로 붙인다.
+// 종합운영일지의 "금일 업무 및 특이사항"은 같은 proc_tasks/proc_plans를 부서 구분 없이 합쳐서 쓴다.
+function renderDailyReport(dept) {
+  dept = dept || document.getElementById('sel-daily-dept')?.value || 'env';
+  const date = document.getElementById('sel-daily-date').value;
+  const el = document.getElementById('daily-report-area');
+  if (!date) { el.innerHTML = '<div class="no-data">날짜를 선택하세요.</div>'; return; }
+  const rec = getRecord(date);
+  if (!rec) { el.innerHTML = '<div class="no-data">해당 날짜의 데이터가 없습니다.</div>'; return; }
+  const override = getOverride('daily', date + '_' + dept);
+  if (override) { el.innerHTML = override; return; }
+
+  const isEnv = dept !== 'mech';
+  const roleMatches = (role) => isEnv ? role === 'env' : (role === 'mech' || role === 'elec');
+  const siteRows = SMALL_SITES.filter(s => (rec.sites||[]).includes(s.name)).map(s => {
+    const site = s.name;
+    const siteTasks = (rec.proc_tasks?.[site] || []).map(normEntry).filter(e => roleMatches(e.role));
+    const sitePlans = (rec.proc_plans?.[site] || []).map(normEntry).filter(e => roleMatches(e.role));
+    const doneText = siteTasks.map(e => '• '+taskDisplayText(e.text)).join('\n') || '-';
+    const plannedText = sitePlans.map(e => '• '+taskDisplayText(e.text)).join('\n') || '-';
+    return `<tr>
+      <td class="lc" style="vertical-align:top;">${site}</td>
+      <td style="text-align:left;white-space:pre-line;vertical-align:top;">${doneText}</td>
+      <td style="text-align:left;white-space:pre-line;vertical-align:top;">${plannedText}</td>
+      <td></td>
+    </tr>`;
+  }).join('');
+
+  // 기계·전기 표에는 그날의 설비 이상·정비 기록을 별도 표가 아니라 같은 표의 행으로 이어붙인다.
+  // "+ 항목 추가"만 누르고 세부 설비명·점검 결과·내용을 아무것도 안 적은 빈 행(기본 설비군 = 유량조정조)은
+  // 실제 기록이 아니므로 보고서에 나오지 않게 걸러낸다.
+  const equipRows = !isEnv ? (rec.equip_log || []).filter(r => r.name || r.status || r.note).map(r =>
+    `<tr><td class="lc" style="vertical-align:top;">${r.cat || '설비'}</td><td style="text-align:left;white-space:pre-line;vertical-align:top;">${r.name || '-'} — ${r.status || '-'}${r.note ? '\n' + r.note : ''}</td><td></td><td></td></tr>`
+  ).join('') : '';
+  // 기타업무(정기 점검항목 외 수기입력)는 부서 구분 없이 두 보고서 모두에 그대로 노출한다.
+  const extraWorkRow = rec.extra_work
+    ? `<tr><td class="lc" style="vertical-align:top;">기타업무</td><td style="text-align:left;white-space:pre-line;vertical-align:top;">${rec.extra_work}</td><td></td><td></td></tr>`
+    : '';
+  const rows = siteRows + equipRows + extraWorkRow;
+
+  const titleText = isEnv ? `일 일 보 고 [${fmtDateShort(date)}]` : `일 일 보 고 (${fmtDateShort(date)})`;
+  const sectionLabel = isEnv ? '■현장 추진사항' : '■ 현장 추진사항';
+  const headCells = `<th style="width:16%">구 분</th><th>실 시 사 항</th><th>예 정 사 항</th><th style="width:8%">비 고</th>`;
+  const colCount = 4;
+
+  el.innerHTML = `
+    <div class="report-box">
+      <div class="report-title">${titleText}</div>
+      <div class="report-inline-head">
+        <span class="lbl">${sectionLabel}</span>
+        <span class="date">작성일자 : ${fmtDate(date)}</span>
+      </div>
+      <table class="report-table">
+        <thead><tr>${headCells}</tr></thead>
+        <tbody>${rows || `<tr><td colspan="${colCount}" class="no-data">그룹 데이터 없음</td></tr>`}</tbody>
+      </table>
+    </div>`;
+}
+
+// ==================== 종합운영일지 REPORT ====================
+// 원본 xlsx "일지" 시트처럼 한 달 전체 날짜의 데이터를 하루 블록으로 세로로 이어붙여 보여준다.
+function opsReportDayBlockHtml(rec, isLast, cum) {
+  const f = rec.flow || {}, sl = rec.sludge || {}, ch = rec.chemicals || {}, pw = rec.power || {};
+  cum = cum || {};
+  const allTasks = Object.values(rec.proc_tasks || {}).flat().map(normEntry).map(e => '• '+taskDisplayText(e.text)).join('\n');
+  const allPlans = Object.values(rec.proc_plans || {}).flat().map(normEntry).map(e => '• '+taskDisplayText(e.text)).join('\n');
+  let todayText = allTasks;
+  if (rec.extra_work) todayText += (todayText ? '\n\n[기타업무]\n' : '[기타업무]\n') + rec.extra_work;
+  if (rec.special) todayText += (todayText ? '\n\n[특이사항]\n' : '[특이사항]\n') + rec.special;
+
+  return `
+    <div class="ops-day-block"${isLast ? '' : ' style="page-break-after:always;"'}>
+      <div class="report-title">${facilityTitle(rec)} 종합운영일지</div>
+      <div class="info-grid">
+        <div class="info-item"><div class="key">날짜</div><div class="val">${fmtDate(rec.date)} (${dayKr(rec.date)})</div></div>
+        <div class="info-item"><div class="key">날씨</div><div class="val">${rec.weather||'-'}</div></div>
+        <div class="info-item"><div class="key">기온</div><div class="val">${fmt(rec.temp_min)}℃ / ${fmt(rec.temp_max)}℃</div></div>
+        <div class="info-item"><div class="key">당직자</div><div class="val">${rec.duty||'-'}</div></div>
+        <div class="info-item"><div class="key">현장담당자</div><div class="val">${rec.manager||'-'}</div></div>
+        <div class="info-item"><div class="key">담당처리장</div><div class="val">${summarizeSites(rec.sites)}</div></div>
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">3. 하수 유입량, 처리수 방류유량</div>
+        <p style="font-size:10px;color:#7f8c8d;margin:-2px 0 5px;">※ 월 누적유량은 해당 월 1일부터 이 날짜까지 일일유량을 시스템이 자동 합산한 값입니다.</p>
+        ${rtbl([
+          ['기존 SBR 유입', fmt(f.s1_in_d,0), fmt(cum.s1_in,0), ''],
+          ['기존 SBR 방류', fmt(f.s1_out_d,0), fmt(cum.s1_out,0), ''],
+          ['증설 SBR 유입', fmt(f.s2_in_d,0), fmt(cum.s2_in,0), ''],
+          ['증설 SBR 방류', fmt(f.s2_out_d,0), fmt(cum.s2_out,0), ''],
+          ['총 일일 유량 유입', fmt(f.tot_in_d,0), fmt(cum.tot_in,0), ''],
+          ['총 일일 유량 방류', fmt(f.tot_out_d,0), fmt(cum.tot_out,0), ''],
+        ], ['구 분', '일일유량 (㎥/day)', '월 누적유량 (㎥)', '비 고'])}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">4. 반응조, 슬러지 계통 운전현황</div>
+        ${reactorHtml(rec)}
+        <p style="font-size:11px;color:#7f8c8d;margin:6px 0 3px;">슬러지 계통</p>
+        ${rtbl([
+          ['기존 SBR 잉여슬러지 인발 (㎥)', fmt(sl.s1_d), fmt(sl.s1_a), ''],
+          ['증설 SBR 잉여슬러지 인발 (㎥)', fmt(sl.s2_d), fmt(sl.s2_a), ''],
+          ['총 슬러지 반출량 (ton)', fmt(sl.tot_d), fmt(sl.tot_a), ''],
+        ], ['구 분', '일일', '적산', '비 고'])}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">5. 약품 및 재이용수 사용량</div>
+        ${rtbl([
+          ['기존 SBR 반응조 PAC (kg)', fmt(ch.s1_pac_d), fmt(ch.s1_pac_a), ''],
+          ['기존 SBR 총인설비 폴리머 (kg)', fmt(ch.s1_poly_d), fmt(ch.s1_poly_a), ''],
+          ['증설 SBR 반응조 PAC (kg)', fmt(ch.s2_pac_d), fmt(ch.s2_pac_a), ''],
+          ['재이용수 사용량 (㎥)', fmt(ch.reuse_d), fmt(ch.reuse_a), ''],
+        ], ['구 분', '일일', '적산', '비 고'])}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">6. 전력 사용량</div>
+        ${rtbl([['전력 사용량 (kWh)', fmt(pw.d), fmt(pw.a), '']], ['구 분','일일','적산','비 고'])}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">7. 금일 업무 및 특이사항</div>
+        <table class="report-table">
+          <thead><tr><th>금일 업무내용 및 특이사항</th><th>명일 업무내용(예정)</th></tr></thead>
+          <tbody><tr>
+            <td style="text-align:left;white-space:pre-line;vertical-align:top;width:50%;min-height:80px;">${todayText||'(입력 없음)'}</td>
+            <td style="text-align:left;white-space:pre-line;vertical-align:top;min-height:80px;">${allPlans||'(입력 없음)'}</td>
+          </tr></tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function renderOpsReport() {
+  const ym = document.getElementById('sel-ops-month').value;
+  const el = document.getElementById('ops-report-area');
+  if (!ym) { el.innerHTML = '<div class="no-data">월을 선택하세요.</div>'; return; }
+  const recs = getRecords().filter(r => r.date.startsWith(ym));
+  if (!recs.length) { el.innerHTML = '<div class="no-data">해당 월에 저장된 데이터가 없습니다.</div>'; return; }
+  const override = getOverride('ops', ym);
+  if (override) { el.innerHTML = override; return; }
+
+  const cumRunning = { s1_in: 0, s1_out: 0, s2_in: 0, s2_out: 0, tot_in: 0, tot_out: 0 };
+  const blocks = recs.map((rec, i) => {
+    const f = rec.flow || {};
+    cumRunning.s1_in += f.s1_in_d || 0; cumRunning.s1_out += f.s1_out_d || 0;
+    cumRunning.s2_in += f.s2_in_d || 0; cumRunning.s2_out += f.s2_out_d || 0;
+    cumRunning.tot_in += f.tot_in_d || 0; cumRunning.tot_out += f.tot_out_d || 0;
+    return opsReportDayBlockHtml(rec, i === recs.length - 1, { ...cumRunning });
+  });
+
+  el.innerHTML = `
+    <div class="report-box">
+      ${blocks.join('')}
+    </div>`;
+}
+
+// ==================== 주간업무보고 REPORT ====================
+function renderWeeklyReport() {
+  const weekStart = document.getElementById('sel-week').value;
+  const el = document.getElementById('weekly-report-area');
+  if (!weekStart) { el.innerHTML = '<div class="no-data">주간을 선택하세요.</div>'; return; }
+
+  const weekEnd = new Date(weekStart); weekEnd.setDate(weekEnd.getDate() + 6);
+  const weekEndStr = weekEnd.toISOString().split('T')[0];
+  const { label } = getWeekKey(weekStart);
+  const recs = getRecords().filter(r => r.date >= weekStart && r.date <= weekEndStr);
+  if (!recs.length) { el.innerHTML = '<div class="no-data">해당 주간에 저장된 데이터가 없습니다.</div>'; return; }
+  const override = getOverride('weekly', weekStart);
+  if (override) { el.innerHTML = override; return; }
+
+  const firstDay = new Date(weekStart);
+  const yearStart = new Date(firstDay.getFullYear(), 0, 1);
+  const weekNum = Math.ceil(((firstDay - yearStart) / 86400000 + yearStart.getDay() + 1) / 7);
+
+  const latestWQ = (site) => { const r = [...recs].reverse().find(r => r.wq?.[site]?.bod != null); return r?.wq?.[site] || null; };
+  const wqHS = latestWQ('hs'), wqUH = latestWQ('uh'), wqDN = latestWQ('dn');
+  const wqV = (q, k, dec) => q?.[k] != null ? fmt(q[k], dec ?? (k==='tn'||k==='tp'?3:1)) : '-';
+
+  // 방류수질기준: 원본 hwp 9~13주차 모두 동일한 기준값 사용 (횡성·우항 / 둔내 별도 기준)
+  const wqTableHTML = `
+    <table class="report-table" style="font-size:11px;">
+      <thead><tr><th style="width:18%">구 분</th><th>BOD<br><small>mg/L</small></th><th>TOC<br><small>mg/L</small></th><th>SS<br><small>mg/L</small></th><th>T-N<br><small>mg/L</small></th><th>T-P<br><small>mg/L</small></th><th>대장균<br><small>개/mL</small></th></tr></thead>
+      <tbody>
+        <tr><td class="lc">방류수질기준<br>(횡성·우항)</td><td>10</td><td>25</td><td>10</td><td>20</td><td>0.5</td><td>1,000 이하</td></tr>
+        <tr><td class="lc">횡성</td><td>${wqV(wqHS,'bod')}</td><td>${wqV(wqHS,'toc')}</td><td>${wqV(wqHS,'ss')}</td><td>${wqV(wqHS,'tn')}</td><td>${wqV(wqHS,'tp')}</td><td>${wqHS?.col ?? '-'}</td></tr>
+        <tr><td class="lc">우항</td><td>${wqV(wqUH,'bod')}</td><td>${wqV(wqUH,'toc')}</td><td>${wqV(wqUH,'ss')}</td><td>${wqV(wqUH,'tn')}</td><td>${wqV(wqUH,'tp')}</td><td>${wqUH?.col ?? '-'}</td></tr>
+        <tr><td class="lc">방류수질기준<br>(둔내)</td><td>5</td><td>15</td><td>10</td><td>20</td><td>0.3</td><td>1,000 이하</td></tr>
+        <tr><td class="lc">둔내</td><td>${wqV(wqDN,'bod')}</td><td>${wqV(wqDN,'toc')}</td><td>${wqV(wqDN,'ss')}</td><td>${wqV(wqDN,'tn')}</td><td>${wqV(wqDN,'tp')}</td><td>${wqDN?.col ?? '-'}</td></tr>
+      </tbody>
+    </table>`;
+
+  const weekAvg = (vals) => { const filled = vals.filter(v => v != null && v > 0); return filled.length ? (filled.reduce((a,v)=>a+v,0) / filled.length).toFixed(0) : '-'; };
+  const hsIn = weekAvg(recs.map(r => r.flow_hs?.in_d)), hsOut = weekAvg(recs.map(r => r.flow_hs?.out_d));
+  const dnIn = weekAvg(recs.map(r => r.flow_dn?.in_d)), dnOut = weekAvg(recs.map(r => r.flow_dn?.out_d));
+  const uhIn = weekAvg(recs.map(r => r.flow?.tot_in_d)), uhOut = weekAvg(recs.map(r => r.flow?.tot_out_d));
+  const smallNote = recs.filter(r => r.small_note).map(r => r.small_note).join(' / ') || '특이사항 없음';
+
+  // 원본 hwp와 동일하게 [500㎥/일 이상]·[500㎥/일 이하] 두 개의 표로 분리 (시설용량 포함)
+  const opsTable500up = `
+    <table class="report-table" style="font-size:11px;">
+      <thead><tr><th style="width:14%">구분</th><th style="width:12%">처리장</th><th>시설용량<br>(㎥/일)</th><th>유입량<br>(㎥/일)</th><th>방류량<br>(㎥/일)</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr><td class="lc" rowspan="3">500㎥/일 이상</td><td class="lc">횡성</td><td>10,800</td><td>${hsIn}</td><td>${hsOut}</td><td></td></tr>
+        <tr><td class="lc">둔내</td><td>1,500</td><td>${dnIn}</td><td>${dnOut}</td><td></td></tr>
+        <tr><td class="lc">우항</td><td>1,000</td><td>${uhIn}</td><td>${uhOut}</td><td></td></tr>
+      </tbody>
+    </table>`;
+  const opsTable500dn = `
+    <table class="report-table" style="font-size:11px;">
+      <thead><tr><th style="width:14%">구분</th><th style="width:20%">처리장</th><th>시설용량</th><th>유입량</th><th>방류량</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr><td class="lc">500㎥/일 이하</td><td class="lc">${SMALL_SITES[0].name} 외 ${SMALL_SITES.length - 1}개소</td><td>-</td><td>-</td><td>-</td><td style="text-align:left;">${smallNote}</td></tr>
+      </tbody>
+    </table>`;
+
+  // ── Ⅲ. 금주 업무보고: 체크된 "공정 - 점검유형" 조합을 3개 버킷으로 분류하고 발생 횟수를 세어 요약한다 ──
+  const PROCESS_BUCKET = {
+    scum: 'process', inflow: 'process', anaerobic: 'process', anoxic: 'process', aerobic: 'process', decant: 'process', mbr_aerobic: 'process',
+    tp: 'equip', sludge: 'equip', water: 'equip', tms: 'equip', pump: 'equip', disinfect: 'equip', filter: 'equip',
+  };
+  const bucketCount = { process: new Map(), equip: new Map() };
+  recs.forEach(r => Object.entries(r.proc_tasks || {}).forEach(([g, arr]) => {
+    (arr || []).forEach(rawEntry => {
+      const flat = normEntry(rawEntry).text;
+      const procLabel = flat.split(' - ')[0];
+      const procKey = Object.keys(PROCESS_MASTER).find(k => PROCESS_MASTER[k].label === procLabel);
+      const bucket = PROCESS_BUCKET[procKey] || 'process';
+      const key = `${g} · ${taskDisplayText(flat)}`;
+      bucketCount[bucket].set(key, (bucketCount[bucket].get(key) || 0) + 1);
+    });
+  }));
+  const summarizeBucket = (map) => {
+    const entries = [...map.entries()].sort((a,b) => b[1]-a[1]);
+    if (!entries.length) return '• 해당 없음';
+    return entries.map(([k,c]) => `• ${k} (주 ${c}회 수행)`).join('<br>');
+  };
+  const cleanKW = ['청소','환경관리','환경 정비','대청소','세척','정리','제초','철거'];
+  const cleanTasks = [...new Set(recs.flatMap(r => [r.special, r.suggestion].filter(Boolean)).filter(t => cleanKW.some(k => t.includes(k))))];
+
+  const taskSection = `
+    <p style="font-size:12px;font-weight:700;margin-bottom:4px;">① 하수처리 과정 점검</p>
+    <div style="font-size:11px;line-height:1.8;margin-bottom:8px;">${summarizeBucket(bucketCount.process)}</div>
+    <p style="font-size:12px;font-weight:700;margin-bottom:4px;">② 시설 장비 점검 및 유지보수</p>
+    <div style="font-size:11px;line-height:1.8;margin-bottom:8px;">${summarizeBucket(bucketCount.equip)}</div>
+    <p style="font-size:12px;font-weight:700;margin-bottom:4px;">③ 시설 청소 및 환경 관리</p>
+    <div style="font-size:11px;line-height:1.8;">${cleanTasks.length ? cleanTasks.map(t=>'• '+t).join('<br>') : '• 해당 없음'}</div>`;
+
+  const incidents = recs.filter(r => r.special).map(r => `• ${r.date.slice(5).replace('-','/')} : ${r.special}`).join('<br>') || '• 특이사항 없음';
+
+  // ── Ⅳ. 내주 업무보고: 마지막 날 하나가 아니라 그 주 전체의 예정 체크 항목을 모아 중복 제거 후 통합 ──
+  const nextWeekList = [...new Set(recs.flatMap(r => Object.values(r.proc_plans || {}).flat()).map(normEntry).map(e => taskDisplayText(e.text)))];
+  const nextWeekText = nextWeekList.length ? nextWeekList.map(t => '• ' + t).join('<br>') : '';
+
+  const suggestions = recs.filter(r => r.suggestion).map(r => `• ${r.suggestion}`).join('<br>');
+
+  const coverTitle = `${weekEnd.getFullYear()}년 ${weekEnd.getMonth()+1}월 ${weekNum}주차 주간업무보고`;
+  el.innerHTML = `
+    <div class="report-box">
+      ${reportCoverHtml('횡성군 공공하수처리시설 운영ㆍ관리', coverTitle)}
+      <div class="report-subtitle">보고기간 : ${label} (${weekNum}주차) &nbsp;|&nbsp; 보고일 : ${new Date().toLocaleDateString('ko-KR')}</div>
+      <div class="report-section" style="margin-bottom:16px;">
+        ${reportChapterHtml('Ⅰ', `수질관리 현황 (${label})`)}
+        <p style="font-size:12px;font-weight:700;margin-bottom:4px;">① 수질현황</p>
+        ${wqTableHTML}
+        <p style="font-size:12px;font-weight:700;margin:10px 0 4px;">② 특이사항</p>
+        <div style="font-size:11px;min-height:28px;line-height:1.8;">${incidents}</div>
+      </div>
+      <div class="report-section" style="margin-bottom:16px;">
+        ${reportChapterHtml('Ⅱ', `하수처리시설 운영현황 (${label})`)}
+        <p style="font-size:12px;font-weight:700;margin-bottom:4px;">① 하수처리시설 운영현황 [500㎥/일 이상]</p>
+        ${opsTable500up}
+        <p style="font-size:12px;font-weight:700;margin:10px 0 4px;">② 하수처리시설 운영현황 [500㎥/일 이하]</p>
+        ${opsTable500dn}
+      </div>
+      <div class="report-section" style="margin-bottom:16px;">
+        ${reportChapterHtml('Ⅲ', '하수처리시설 금주 업무보고 (그룹·공정별)')}
+        ${taskSection}
+      </div>
+      <div class="report-section" style="margin-bottom:16px;">
+        ${reportChapterHtml('Ⅳ', '하수처리시설 내주 업무보고')}
+        <div style="padding:2px 4px;font-size:11px;white-space:pre-line;line-height:1.8;">${nextWeekText || '• 다음 주 예정 업무 미입력'}</div>
+      </div>
+      <div class="report-section" style="margin-bottom:8px;">
+        ${reportChapterHtml('Ⅴ', '건의사항')}
+        <div style="padding:2px 4px;font-size:11px;min-height:36px;line-height:1.8;">${suggestions || '• 특이사항 없음'}</div>
+      </div>
+    </div>`;
+}
+
+// ==================== 월간 확정 수치 (탈수케이크·침사물·협잡물·탈수 응집제) ====================
+// 매일 기록하는 값이 아니라 월말에 올바로시스템·TMS 누적량을 보고 한 번만 입력하는 값이라
+// 일일 기록과 분리해서 월별로 저장한다.
+const MONTHLY_EXTRA_KEY = 'wt2_monthly_extra';
+function getMonthlyExtraAll() { return JSON.parse(localStorage.getItem(MONTHLY_EXTRA_KEY) || '{}'); }
+function getMonthlyExtra(ym) { return getMonthlyExtraAll()[ym] || { cake: null, grit: null, screen: null, floc: null }; }
+function setMonthlyExtra(ym, data) {
+  const all = getMonthlyExtraAll();
+  all[ym] = data;
+  localStorage.setItem(MONTHLY_EXTRA_KEY, JSON.stringify(all));
+}
+function loadMonthlyExtraInputs() {
+  const ym = document.getElementById('sel-month').value;
+  const set = (id, v) => { document.getElementById(id).value = v == null ? '' : v; };
+  const data = ym ? getMonthlyExtra(ym) : { cake: null, grit: null, screen: null, floc: null };
+  set('me-cake', data.cake); set('me-grit', data.grit); set('me-screen', data.screen); set('me-floc', data.floc);
+}
+function saveMonthlyExtraInputs() {
+  const ym = document.getElementById('sel-month').value;
+  if (!ym) { showToast('월을 먼저 선택하세요.', true); return; }
+  const num = (id) => { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : v; };
+  setMonthlyExtra(ym, { cake: num('me-cake'), grit: num('me-grit'), screen: num('me-screen'), floc: num('me-floc') });
+  showToast('💾 이 달 확정 수치가 저장되었습니다.');
+  renderMonthlyReport();
+}
+
+// ==================== 월간보고서 REPORT ====================
+function renderMonthlyReport() {
+  const ym = document.getElementById('sel-month').value;
+  const el = document.getElementById('monthly-report-area');
+  if (!ym) { el.innerHTML = '<div class="no-data">월을 선택하세요.</div>'; return; }
+  const recs = getRecords().filter(r => r.date.startsWith(ym));
+  if (!recs.length) { el.innerHTML = '<div class="no-data">해당 월에 저장된 데이터가 없습니다.</div>'; return; }
+  const override = getOverride('monthly', ym);
+  if (override) { el.innerHTML = override; return; }
+
+  const year = ym.slice(0,4), month = parseInt(ym.slice(5));
+  const totIn = recs.reduce((a,r) => a+(r.flow?.tot_in_d||0), 0);
+  const totOut = recs.reduce((a,r) => a+(r.flow?.tot_out_d||0), 0);
+  const totPow = recs.reduce((a,r) => a+(r.power?.d||0), 0);
+  const totPac1 = recs.reduce((a,r) => a+(r.chemicals?.s1_pac_d||0), 0);
+  const totPac2 = recs.reduce((a,r) => a+(r.chemicals?.s2_pac_d||0), 0);
+  const totSludge = recs.reduce((a,r) => a+(r.sludge?.s1_d||0)+(r.sludge?.s2_d||0), 0);
+  const monthlyExtra = getMonthlyExtra(ym);
+  const treatRate = totIn > 0 ? ((totOut/totIn)*100).toFixed(1) : '-';
+
+  const dailyRows = recs.map(r => [
+    r.date.slice(5).replace('-','/'), r.weather||'-',
+    fmt(r.flow?.s1_in_d,0), fmt(r.flow?.s1_out_d,0), fmt(r.flow?.s2_in_d,0), fmt(r.flow?.s2_out_d,0),
+    fmt(r.flow?.tot_in_d,0), fmt(r.flow?.tot_out_d,0),
+    fmt((r.sludge?.s1_d||0)+(r.sludge?.s2_d||0)), fmt(r.chemicals?.s1_pac_d), fmt(r.chemicals?.s2_pac_d), fmt(r.power?.d),
+  ]);
+  const incidents = recs.filter(r => r.special).map(r => `• ${r.date}: ${r.special}`).join('\n');
+
+  el.innerHTML = `
+    <div class="report-box">
+      ${reportCoverSimpleHtml('횡성군 공공하수처리시설 관리대행용역', [`운영관리 ${month}월 월간보고`], `${year}. ${month}.`)}
+      <div class="report-subtitle">${facilityTitle(recs[recs.length-1])} &nbsp;|&nbsp; 작성일 : ${new Date().toLocaleDateString('ko-KR')}</div>
+      <div class="report-section">
+        <div class="report-section-title">1. 월간 운영 현황 요약</div>
+        ${rtbl([
+          ['총 유입량 (㎥)', totIn.toFixed(0), '총 방류량 (㎥)', totOut.toFixed(0)],
+          ['처리율 (%)', treatRate, '전력 사용량 (kWh)', totPow.toFixed(1)],
+          ['기존SBR PAC (kg)', totPac1.toFixed(1), '증설SBR PAC (kg)', totPac2.toFixed(1)],
+          ['슬러지 인발 합계 (㎥)', totSludge.toFixed(1), '운영일수 (일)', recs.length],
+        ], ['항 목', '수 치', '항 목', '수 치'])}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">2. 탈수케이크·침사물·협잡물 및 탈수 응집제 현황 <small style="font-weight:400;color:#7f8c8d;">(올바로시스템·TMS 기준, 월간 확정 수치)</small></div>
+        ${rtbl([
+          ['탈수케이크 반출량 (ton)', fmt(monthlyExtra.cake,1), '탈수 응집제 사용량 (kg)', fmt(monthlyExtra.floc,1)],
+          ['침사물 반출량 (ton)', fmt(monthlyExtra.grit,1), '협잡물 반출량 (ton)', fmt(monthlyExtra.screen,1)],
+        ], ['항 목', '수 치', '항 목', '수 치'])}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">3. 일별 운영 기록</div>
+        <div style="overflow-x:auto;">
+          <table class="report-table" style="min-width:700px;font-size:10px;">
+            <thead>
+              <tr><th rowspan="2">날짜</th><th rowspan="2">날씨</th><th colspan="2">기존 SBR (㎥)</th><th colspan="2">증설 SBR (㎥)</th><th colspan="2">총 유량 (㎥)</th><th rowspan="2">슬러지<br>인발(㎥)</th><th colspan="2">PAC (kg)</th><th rowspan="2">전력<br>(kWh)</th></tr>
+              <tr><th>유입</th><th>방류</th><th>유입</th><th>방류</th><th>유입</th><th>방류</th><th>기존</th><th>증설</th></tr>
+            </thead>
+            <tbody>
+              ${dailyRows.map(r => '<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>').join('')}
+              <tr style="background:#eaf2fb;font-weight:700;">
+                <td colspan="2">합 계</td>
+                <td>${recs.reduce((a,r)=>a+(r.flow?.s1_in_d||0),0).toFixed(0)}</td>
+                <td>${recs.reduce((a,r)=>a+(r.flow?.s1_out_d||0),0).toFixed(0)}</td>
+                <td>${recs.reduce((a,r)=>a+(r.flow?.s2_in_d||0),0).toFixed(0)}</td>
+                <td>${recs.reduce((a,r)=>a+(r.flow?.s2_out_d||0),0).toFixed(0)}</td>
+                <td>${totIn.toFixed(0)}</td><td>${totOut.toFixed(0)}</td>
+                <td>${totSludge.toFixed(1)}</td><td>${totPac1.toFixed(1)}</td><td>${totPac2.toFixed(1)}</td><td>${totPow.toFixed(1)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">4. 이달의 특이사항</div>
+        <div style="padding:8px 10px;font-size:11px;white-space:pre-line;min-height:60px;">${incidents||'특이사항 없음'}</div>
+      </div>
+    </div>`;
+}
+
+// ==================== 종합 통계 (월/분기/반기/연도 — 평균값·그래프) ====================
+// 저장된 일일 기록을 기간 단위로 묶어 합계·평균을 내고, 하위 구간별 추이를 막대그래프로 보여준다.
+// 별도 차트 라이브러리 없이 순수 SVG로 그려서 오프라인에서도 그대로 동작한다.
+function statsPeriodKey(type, dateStr) {
+  const [y, m] = dateStr.split('-').map(Number);
+  if (type === 'month')   return { key: dateStr.slice(0, 7), label: `${y}년 ${m}월` };
+  if (type === 'quarter') { const q = Math.ceil(m / 3); return { key: `${y}-Q${q}`, label: `${y}년 ${q}분기` }; }
+  if (type === 'half')    { const h = m <= 6 ? 1 : 2; return { key: `${y}-H${h}`, label: `${y}년 ${h === 1 ? '상반기' : '하반기'}` }; }
+  return { key: `${y}`, label: `${y}년` };
+}
+function refreshStatsPeriodSelector() {
+  const type = document.getElementById('sel-stats-type').value;
+  const sel = document.getElementById('sel-stats-period');
+  const map = new Map();
+  getRecords().forEach(r => { const { key, label } = statsPeriodKey(type, r.date); if (!map.has(key)) map.set(key, label); });
+  const entries = [...map.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  sel.innerHTML = entries.length
+    ? entries.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')
+    : '<option value="">저장된 데이터 없음</option>';
+}
+function statsSubBuckets(type, recs) {
+  if (type === 'month') {
+    return recs.map(r => ({ label: r.date.slice(8, 10) + '일', records: [r] }));
+  }
+  const byMonth = new Map();
+  recs.forEach(r => { const ym = r.date.slice(0, 7); if (!byMonth.has(ym)) byMonth.set(ym, []); byMonth.get(ym).push(r); });
+  return [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([ym, rs]) => ({ label: `${parseInt(ym.slice(5))}월`, records: rs }));
+}
+function avgMetric(recs, getter) {
+  const vals = recs.map(getter).filter(v => v != null);
+  return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+}
+function sumMetric(recs, getter) { return recs.reduce((a, r) => a + (getter(r) || 0), 0); }
+
+// 꺾은선그래프를 순수 SVG로 렌더링 (외부 라이브러리 없이 오프라인 동작)
+// 월보(엑셀) 차트 스타일을 따름: 다이아몬드 마커 + 꺾은선, 값축 라벨, 연한 그리드라인, 값축은 0이 아닌 데이터 범위에 맞춘 최소값부터 시작
+function svgLineChart(data, valueDec, color) {
+  color = color || '#2980b9';
+  if (!data.length) return '<p class="no-data">데이터 없음</p>';
+  const w = 640, h = 220, padL = 34, padR = 14, padT = 24, padB = 28;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const values = data.map(d => d.value || 0);
+  const max = Math.max(...values), min = Math.min(...values);
+  const range = max - min;
+  let axisMin = Math.max(0, range > 0 ? (min - range * 0.15) : min - Math.abs(min || 1) * 0.1);
+  let axisMax = max + (range || Math.abs(max) * 0.1 || 1) * 0.15;
+  if (axisMax <= axisMin) axisMax = axisMin + 1;
+
+  const gridN = 4;
+  let gridLines = '';
+  for (let g = 0; g <= gridN; g++) {
+    const v = axisMin + (axisMax - axisMin) * g / gridN;
+    const y = padT + plotH - (g / gridN) * plotH;
+    gridLines += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#e3e8ee"></line>
+      <text x="${(padL - 6).toFixed(1)}" y="${(y + 3).toFixed(1)}" font-size="8" text-anchor="end" fill="#95a5a6">${v.toFixed(valueDec)}</text>`;
+  }
+
+  const n = data.length;
+  const xStep = n > 1 ? plotW / (n - 1) : 0;
+  const pts = data.map((d, i) => {
+    const val = d.value || 0;
+    const x = padL + i * xStep;
+    const y = padT + plotH - ((val - axisMin) / (axisMax - axisMin)) * plotH;
+    return { x, y, val, label: d.label };
+  });
+  const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const labelStep = n > 15 ? Math.ceil(n / 12) : 1;
+  const markers = pts.map((p, i) => {
+    const s = 3.2;
+    const showVal = labelStep === 1 || i % labelStep === 0 || i === n - 1;
+    const showX = labelStep === 1 || i % labelStep === 0 || i === n - 1;
+    return `
+      <path d="M${p.x.toFixed(1)},${(p.y - s).toFixed(1)} L${(p.x + s).toFixed(1)},${p.y.toFixed(1)} L${p.x.toFixed(1)},${(p.y + s).toFixed(1)} L${(p.x - s).toFixed(1)},${p.y.toFixed(1)} Z" fill="${color}"></path>
+      ${showVal ? `<text x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" font-size="8" text-anchor="middle" fill="#1a5276">${p.val.toFixed(valueDec)}</text>` : ''}
+      ${showX ? `<text x="${p.x.toFixed(1)}" y="${h - 8}" font-size="8" text-anchor="middle" fill="#7f8c8d">${p.label}</text>` : ''}`;
+  }).join('');
+
+  return `<div style="overflow-x:auto;"><svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:700px;height:auto;display:block;background:#fff;">
+    ${gridLines}
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#c7ccd1"></line>
+    <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#c7ccd1"></line>
+    <path d="${linePath}" fill="none" stroke="${color}" stroke-width="1.6"></path>
+    ${markers}
+  </svg></div>`;
+}
+
+// 여러 계열을 한 차트에 겹쳐 그리는 버전 (월보 엑셀 차트처럼 기존/증설 SBR 유입·방류량을
+// 마커 모양(다이아몬드/사각형/삼각형/X)으로 구분해 함께 표시할 때 사용)
+function svgMultiLineChart(series, valueDec) {
+  series = (series || []).filter(s => s.data && s.data.length);
+  if (!series.length) return '<p class="no-data">데이터 없음</p>';
+  const w = 640, h = 240, padL = 34, padR = 14, padT = 14, padB = 28;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const allValues = series.flatMap(s => s.data.map(d => d.value || 0));
+  const max = Math.max(...allValues), min = Math.min(...allValues);
+  const range = max - min;
+  let axisMin = Math.max(0, range > 0 ? (min - range * 0.15) : min - Math.abs(min || 1) * 0.1);
+  let axisMax = max + (range || Math.abs(max) * 0.1 || 1) * 0.15;
+  if (axisMax <= axisMin) axisMax = axisMin + 1;
+
+  const gridN = 4;
+  let gridLines = '';
+  for (let g = 0; g <= gridN; g++) {
+    const v = axisMin + (axisMax - axisMin) * g / gridN;
+    const y = padT + plotH - (g / gridN) * plotH;
+    gridLines += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="#e3e8ee"></line>
+      <text x="${(padL - 6).toFixed(1)}" y="${(y + 3).toFixed(1)}" font-size="8" text-anchor="end" fill="#95a5a6">${v.toFixed(valueDec)}</text>`;
+  }
+
+  const n = series[0].data.length;
+  const xStep = n > 1 ? plotW / (n - 1) : 0;
+  const labelStep = n > 15 ? Math.ceil(n / 12) : 1;
+  let xLabels = '';
+  series[0].data.forEach((d, i) => {
+    if (labelStep === 1 || i % labelStep === 0 || i === n - 1) {
+      const x = padL + i * xStep;
+      xLabels += `<text x="${x.toFixed(1)}" y="${h - 8}" font-size="8" text-anchor="middle" fill="#7f8c8d">${d.label}</text>`;
+    }
+  });
+
+  function markerShape(x, y, shape, color) {
+    const s = 3.2;
+    if (shape === 'square') return `<rect x="${(x - s).toFixed(1)}" y="${(y - s).toFixed(1)}" width="${(s * 2).toFixed(1)}" height="${(s * 2).toFixed(1)}" fill="${color}"></rect>`;
+    if (shape === 'triangle') return `<path d="M${x.toFixed(1)},${(y - s).toFixed(1)} L${(x + s).toFixed(1)},${(y + s).toFixed(1)} L${(x - s).toFixed(1)},${(y + s).toFixed(1)} Z" fill="${color}"></path>`;
+    if (shape === 'x') return `<path d="M${(x - s).toFixed(1)},${(y - s).toFixed(1)} L${(x + s).toFixed(1)},${(y + s).toFixed(1)} M${(x + s).toFixed(1)},${(y - s).toFixed(1)} L${(x - s).toFixed(1)},${(y + s).toFixed(1)}" stroke="${color}" stroke-width="1.4"></path>`;
+    return `<path d="M${x.toFixed(1)},${(y - s).toFixed(1)} L${(x + s).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y + s).toFixed(1)} L${(x - s).toFixed(1)},${y.toFixed(1)} Z" fill="${color}"></path>`;
+  }
+
+  const seriesSvg = series.map(s => {
+    const pts = s.data.map((d, i) => {
+      const val = d.value || 0;
+      const x = padL + i * xStep;
+      const y = padT + plotH - ((val - axisMin) / (axisMax - axisMin)) * plotH;
+      return { x, y };
+    });
+    const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+    const markers = pts.map(p => markerShape(p.x, p.y, s.marker, s.color)).join('');
+    return `<path d="${linePath}" fill="none" stroke="${s.color}" stroke-width="1.6"></path>${markers}`;
+  }).join('');
+
+  const legend = series.map(s => `<span style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;font-size:11px;color:#5d6d7e;"><span style="width:9px;height:9px;border-radius:2px;background:${s.color};display:inline-block;"></span>${s.label}</span>`).join('');
+
+  return `<div style="margin-bottom:6px;">${legend}</div>
+  <div style="overflow-x:auto;"><svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:700px;height:auto;display:block;background:#fff;">
+    ${gridLines}
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#c7ccd1"></line>
+    <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#c7ccd1"></line>
+    ${seriesSvg}
+    ${xLabels}
+  </svg></div>`;
+}
+
+function renderStatsReport() {
+  const type = document.getElementById('sel-stats-type').value;
+  const periodSel = document.getElementById('sel-stats-period');
+  const key = periodSel.value;
+  const el = document.getElementById('stats-report-area');
+  if (!key) { el.innerHTML = '<div class="no-data">기간을 선택하세요.</div>'; return; }
+  const recs = getRecords().filter(r => statsPeriodKey(type, r.date).key === key).sort((a, b) => a.date.localeCompare(b.date));
+  if (!recs.length) { el.innerHTML = '<div class="no-data">해당 기간에 저장된 데이터가 없습니다.</div>'; return; }
+  const periodLabel = periodSel.options[periodSel.selectedIndex]?.textContent || key;
+
+  const totIn = sumMetric(recs, r => r.flow?.tot_in_d);
+  const totOut = sumMetric(recs, r => r.flow?.tot_out_d);
+  const treatRate = totIn > 0 ? ((totOut / totIn) * 100).toFixed(1) : '-';
+  const totPow = sumMetric(recs, r => r.power?.d);
+  const avgPow = avgMetric(recs, r => r.power?.d);
+  const totPac = sumMetric(recs, r => r.chemicals?.s1_pac_d) + sumMetric(recs, r => r.chemicals?.s2_pac_d);
+  const totSludge = sumMetric(recs, r => r.sludge?.s1_d) + sumMetric(recs, r => r.sludge?.s2_d);
+
+  const wqSites = [['hs', '횡성'], ['uh', '우항'], ['dn', '둔내']];
+  const wqRows = wqSites.map(([k, label]) => [
+    label,
+    fmt(avgMetric(recs, r => r.wq?.[k]?.bod), 2),
+    fmt(avgMetric(recs, r => r.wq?.[k]?.toc), 2),
+    fmt(avgMetric(recs, r => r.wq?.[k]?.ss), 2),
+    fmt(avgMetric(recs, r => r.wq?.[k]?.tn), 3),
+    fmt(avgMetric(recs, r => r.wq?.[k]?.tp), 3),
+  ]);
+
+  const buckets = statsSubBuckets(type, recs);
+  const s1InData = buckets.map(b => ({ label: b.label, value: sumMetric(b.records, r => r.flow?.s1_in_d) }));
+  const s1OutData = buckets.map(b => ({ label: b.label, value: sumMetric(b.records, r => r.flow?.s1_out_d) }));
+  const s2InData = buckets.map(b => ({ label: b.label, value: sumMetric(b.records, r => r.flow?.s2_in_d) }));
+  const s2OutData = buckets.map(b => ({ label: b.label, value: sumMetric(b.records, r => r.flow?.s2_out_d) }));
+  const bodChartData = buckets.map(b => ({ label: b.label, value: avgMetric(b.records, r => r.wq?.uh?.bod) || 0 }));
+
+  el.innerHTML = `
+    <div class="report-box">
+      <div class="report-title">${periodLabel} 종합 통계</div>
+      <div class="report-subtitle">운영일수 ${recs.length}일 · 저장된 데이터 기준</div>
+      <div class="report-section">
+        <div class="report-section-title">1. 요약</div>
+        ${rtbl([
+          ['총 유입량 (㎥)', fmt(totIn, 0), '총 방류량 (㎥)', fmt(totOut, 0)],
+          ['처리율 (%)', treatRate, '전력 사용량 합계 (kWh)', fmt(totPow, 1)],
+          ['전력 사용량 일평균 (kWh)', fmt(avgPow, 1), 'PAC 사용량 합계 (kg)', fmt(totPac, 1)],
+          ['슬러지 인발 합계 (㎥)', fmt(totSludge, 1), '운영일수 (일)', recs.length],
+        ], ['항 목', '수 치', '항 목', '수 치'])}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">2. 방류수 수질 평균</div>
+        ${rtbl(wqRows, ['처리장', 'BOD(mg/L)', 'TOC(mg/L)', 'SS(mg/L)', 'T-N(mg/L)', 'T-P(mg/L)'])}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">3. 구간별 유입유량 추이 (㎥)</div>
+        ${svgMultiLineChart([
+          { label: '기존 SBR 유입량', color: '#2980b9', marker: 'diamond', data: s1InData },
+          { label: '기존 SBR 방류량', color: '#c0392b', marker: 'square', data: s1OutData },
+          { label: '증설 SBR 유입량', color: '#27ae60', marker: 'triangle', data: s2InData },
+          { label: '증설 SBR 방류량', color: '#8e44ad', marker: 'x', data: s2OutData },
+        ], 0)}
+      </div>
+      <div class="report-section">
+        <div class="report-section-title">4. 구간별 평균 BOD 추이 — 우항 기준 (mg/L)</div>
+        ${svgLineChart(bodChartData, 2, '#c0392b')}
+      </div>
+    </div>`;
+}
+
+// ==================== 보고서 수동 편집 / override 저장 ====================
+const REPORT_AREA_ID = { daily: 'daily-report-area', ops: 'ops-report-area', weekly: 'weekly-report-area', monthly: 'monthly-report-area' };
+const REPORT_RENDERER = { daily: renderDailyReport, ops: renderOpsReport, weekly: renderWeeklyReport, monthly: renderMonthlyReport };
+
+function overrideStorageKey(type, key) { return `wt2_report_override_${type}_${key}`; }
+function getOverride(type, key) { return key ? localStorage.getItem(overrideStorageKey(type, key)) : null; }
+function setOverride(type, key, html) { if (key) localStorage.setItem(overrideStorageKey(type, key), html); }
+function clearOverride(type, key) { if (key) localStorage.removeItem(overrideStorageKey(type, key)); }
+
+function reportKeyFor(type) {
+  const selId = { daily: 'sel-daily-date', ops: 'sel-ops-month', weekly: 'sel-week', monthly: 'sel-month' }[type];
+  const base = document.getElementById(selId)?.value || '';
+  if (type === 'daily' && base) return base + '_' + (document.getElementById('sel-daily-dept')?.value || 'env');
+  return base;
+}
+
+function toggleReportEdit(type) {
+  const box = document.querySelector('#' + REPORT_AREA_ID[type] + ' .report-box');
+  if (!box) { showToast('먼저 보고서를 조회하세요.', true); return; }
+  const on = box.contentEditable !== 'true';
+  box.contentEditable = on ? 'true' : 'false';
+  showToast(on ? '✏️ 편집 모드 ON — 표 내용을 직접 눌러 수정하세요.' : '편집 모드 OFF');
+}
+
+function saveReportOverride(type) {
+  const box = document.querySelector('#' + REPORT_AREA_ID[type] + ' .report-box');
+  const key = reportKeyFor(type);
+  if (!box || !key) { showToast('저장할 보고서가 없습니다. 먼저 조회하세요.', true); return; }
+  const before = getOverride(type, key);
+  box.contentEditable = 'false';
+  const after = box.outerHTML;
+  setOverride(type, key, after);
+  if (before !== after) logReportOverride(type, key, before, after);
+  showToast('💾 편집 내용이 저장되었습니다. (수정이력에 기록됨)');
+}
+
+function regenerateReport(type) {
+  const key = reportKeyFor(type);
+  if (!key) { showToast('먼저 보고서를 조회하세요.', true); return; }
+  clearOverride(type, key);
+  REPORT_RENDERER[type]();
+  showToast('🔄 원본 내용으로 다시 생성했습니다.');
+}
+
+// ==================== 워드(.doc)로 내보내기 ====================
+function exportReportWord(type) {
+  const box = document.querySelector('#' + REPORT_AREA_ID[type] + ' .report-box');
+  if (!box) { showToast('먼저 보고서를 조회하세요.', true); return; }
+  const key = reportKeyFor(type) || 'report';
+  const style = `
+    body { font-family:'돋움','맑은 고딕',sans-serif; }
+    table { border-collapse: collapse; width:100%; }
+    th, td { border:1px solid #000; padding:4px 6px; font-size:11px; text-align:center; }
+    th { background:#D9D9D9; font-weight:700; }
+    .lc { text-align:left; background:#F2F2F2; font-weight:600; }
+    .report-title { text-align:center; font-size:22px; font-weight:700; padding:8px 0; }
+    .report-section-title { font-size:12px; font-weight:700; margin:8px 0 6px; }
+    .report-chapter { text-align:center; margin:22px 0 10px; }
+    .report-chapter .num { font-size:15px; font-weight:700; display:block; }
+    .report-chapter .ttl { font-size:13px; font-weight:700; display:block; margin-top:2px; }
+    .report-inline-head { display:flex; justify-content:space-between; }
+    .cover-doc-table { border-collapse:collapse; width:100%; }
+    .cover-doc-table td, .cover-doc-table th { border:1px solid #000; padding:7px 10px; text-align:center; }
+    .cover-bar-gradient { height:9px; background:#5f8fc7; }
+    .cover-bar-solid { height:13px; background:#0a2f6e; }
+    .cover-org { font-size:17px; font-weight:700; }
+    .cover-title { text-align:center; font-size:32px; font-weight:800; }
+    .cover-company { text-align:center; font-size:26px; font-weight:700; }
+    .info-grid { width:100%; }
+  `;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+    <head><meta charset="utf-8"><title>보고서</title><style>${style}</style></head>
+    <body>${box.outerHTML}</body></html>`;
+  const blob = new Blob(['﻿', html], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${type}_report_${key}.doc`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('📝 워드(.doc) 다운로드 완료 — 한글에서도 열 수 있습니다.');
+}
+
+// ==================== 종합운영일지 엑셀 다운로드 (ExcelJS) ====================
+// 원본 xlsx의 "일지" 시트(하루 전체화면을 세로로 쌓은 구조)를 완전히 1:1로 재현하지는 않지만,
+// 같은 섹션 구성(기본정보/유량/반응조/슬러지/약품/전력/업무)과 회색 헤더·검정 테두리 톤을 최대한 맞춰
+// 날짜별 블록을 세로로 이어붙인다. 저장된 레코드가 늘어날 때마다 다시 다운로드하면 전체가 반영된다.
+const XL_GRAY = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9D9D9' } };
+const XL_BORDER = { top:{style:'thin'}, left:{style:'thin'}, bottom:{style:'thin'}, right:{style:'thin'} };
+const XL_CENTER = { vertical: 'middle', horizontal: 'center' };
+const XL_COLS = 8;
+
+function xlSectionTable(ws, row, title, headers, dataRows) {
+  ws.mergeCells(row, 1, row, XL_COLS);
+  const t = ws.getCell(row, 1);
+  t.value = title; t.fill = XL_GRAY; t.font = { bold: true, name: '돋움', size: 10 }; t.border = XL_BORDER; t.alignment = XL_CENTER;
+  row++;
+  headers.forEach((h, i) => {
+    const c = ws.getCell(row, i + 1);
+    c.value = h; c.fill = XL_GRAY; c.font = { bold: true, name: '돋움', size: 9 }; c.border = XL_BORDER; c.alignment = XL_CENTER;
+  });
+  row++;
+  dataRows.forEach(r => {
+    r.forEach((v, i) => {
+      const c = ws.getCell(row, i + 1);
+      c.value = v; c.font = { name: '돋움', size: 9 }; c.border = XL_BORDER;
+      c.alignment = i === 0 ? { horizontal: 'left', vertical: 'middle' } : XL_CENTER;
+    });
+    row++;
+  });
+  return row;
+}
+
+// 원본 워크북(종합운영일지(우항 03월).xlsx)을 zip으로 직접 풀어 6개 시트의 실제 헤더/병합/컬럼 구조를 대조 확인한 뒤 반영함.
+// 시트 5개: 일지(하루 전체화면 세로 반복) / 일일점검(날짜별 1행 집계표) / 우항월보(반응조)(날짜별 반응조 수치) /
+// 월보(날짜별 유량·DO·약품·전력 월간표) / 유입,방류 수온,pH(현재 앱은 이 값을 아직 입력받지 않아 골격만 생성)
+// 원본은 병합셀 4천개 이상 쓰는 매우 정교한 서식이라 셀 좌표 1:1까지는 아니지만, 시트 구성·헤더 문구·표 구조는 최대한 그대로 맞췄다.
+
+function colLetter(n) {
+  let s = '';
+  while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+function xlStyleTitle(cell, value, size) {
+  cell.value = value; cell.font = { bold: true, size: size || 14, name: '돋움' }; cell.alignment = XL_CENTER; cell.fill = XL_GRAY; cell.border = XL_BORDER;
+}
+function xlStyleHeader(cell, value) {
+  cell.value = value; cell.font = { bold: true, size: 9, name: '돋움' }; cell.alignment = XL_CENTER; cell.fill = XL_GRAY; cell.border = XL_BORDER;
+}
+function xlStyleData(cell, value) {
+  cell.value = (value === undefined || value === null || value === '') ? '' : value;
+  cell.font = { size: 9, name: '돋움' }; cell.alignment = XL_CENTER; cell.border = XL_BORDER;
+}
+function xlWriteGroupedHeader(ws, row, groups) {
+  let col = 1;
+  const row2 = row + 1;
+  groups.forEach(g => {
+    if (!g.subs) {
+      ws.mergeCells(row, col, row2, col);
+      xlStyleHeader(ws.getCell(row, col), g.label);
+      col++;
+    } else {
+      ws.mergeCells(row, col, row, col + g.subs.length - 1);
+      xlStyleHeader(ws.getCell(row, col), g.label);
+      g.subs.forEach((s, i) => xlStyleHeader(ws.getCell(row2, col + i), s));
+      col += g.subs.length;
+    }
+  });
+  return col - 1;
+}
+function xlAddStatRows(ws, startRow, endRow, numericCols, totalCols) {
+  const stats = [['합계', 'SUM'], ['최대', 'MAX'], ['최소', 'MIN'], ['평균', 'AVERAGE']];
+  let r = endRow + 1;
+  stats.forEach(([label, fn]) => {
+    xlStyleHeader(ws.getCell(r, 1), label);
+    for (let c = 2; c <= totalCols; c++) {
+      const cell = ws.getCell(r, c);
+      if (numericCols.includes(c)) {
+        const colL = colLetter(c);
+        cell.value = { formula: `${fn}(${colL}${startRow}:${colL}${endRow})` };
+        cell.font = { size: 9, name: '돋움' }; cell.alignment = XL_CENTER; cell.border = XL_BORDER;
+        if (fn === 'AVERAGE') cell.numFmt = '0.00';
+      } else {
+        xlStyleData(cell, '');
+      }
+    }
+    r++;
+  });
+  return r;
+}
+
+// ── 시트1: 일지 (하루 전체화면을 세로로 이어붙임, 기존 구현 유지) ──
+function buildDailyLogSheet(wb, recs) {
+  const ws = wb.addWorksheet('일지');
+  for (let i = 1; i <= XL_COLS; i++) ws.getColumn(i).width = 14;
+
+  // 월 누적유량(해당 월 1일부터 그 날짜까지 일일유량 합)을 날짜별로 미리 계산 — 월이 바뀌면 리셋
+  const cumByDate = {};
+  const monthRunning = {};
+  recs.forEach(rec => {
+    const ym = rec.date.slice(0, 7);
+    if (!monthRunning[ym]) monthRunning[ym] = { s1_in: 0, s1_out: 0, s2_in: 0, s2_out: 0, tot_in: 0, tot_out: 0 };
+    const rf = rec.flow || {}, c = monthRunning[ym];
+    c.s1_in += rf.s1_in_d || 0; c.s1_out += rf.s1_out_d || 0;
+    c.s2_in += rf.s2_in_d || 0; c.s2_out += rf.s2_out_d || 0;
+    c.tot_in += rf.tot_in_d || 0; c.tot_out += rf.tot_out_d || 0;
+    cumByDate[rec.date] = { ...c };
+  });
+
+  let row = 1;
+  recs.forEach(rec => {
+    const f = rec.flow || {}, sl = rec.sludge || {}, ch = rec.chemicals || {}, pw = rec.power || {};
+    const cum = cumByDate[rec.date] || {};
+
+    ws.mergeCells(row, 1, row, XL_COLS);
+    xlStyleTitle(ws.getCell(row, 1), `${facilityTitle(rec)} 종합운영일지 (${fmtDate(rec.date)} ${dayKr(rec.date)})`, 13);
+    row++;
+
+    const infoLabels = ['날씨', '기온', '당직자', '현장담당자', '담당처리장', '작성자'];
+    const infoValues = [rec.weather || '-', `${fmt(rec.temp_min)}~${fmt(rec.temp_max)}℃`, rec.duty || '-', rec.manager || '-', summarizeSites(rec.sites), rec.writer || '-'];
+    infoLabels.forEach((h, i) => xlStyleHeader(ws.getCell(row, i + 1), h));
+    row++;
+    infoValues.forEach((v, i) => xlStyleData(ws.getCell(row, i + 1), v));
+    row++;
+
+    row = xlSectionTable(ws, row, '3. 하수 유입량, 처리수 방류유량', ['구분', '일일유량(㎥)', '월 누적유량(㎥)'], [
+      ['기존 SBR 유입', fmt(f.s1_in_d,0), fmt(cum.s1_in,0)],
+      ['기존 SBR 방류', fmt(f.s1_out_d,0), fmt(cum.s1_out,0)],
+      ['증설 SBR 유입', fmt(f.s2_in_d,0), fmt(cum.s2_in,0)],
+      ['증설 SBR 방류', fmt(f.s2_out_d,0), fmt(cum.s2_out,0)],
+      ['총 유입', fmt(f.tot_in_d,0), fmt(cum.tot_in,0)],
+      ['총 방류', fmt(f.tot_out_d,0), fmt(cum.tot_out,0)],
+    ]);
+
+    const reactorRows = [];
+    ['r1','r2'].forEach(rk => {
+      const sbrLabel = rk === 'r1' ? '기존SBR' : '증설SBR';
+      ['a','b'].forEach(sr => {
+        const v = rec.reactor?.[rk]?.[sr] || {};
+        reactorRows.push([`${sbrLabel} ${sr.toUpperCase()}계열`, fmt(v.t), fmt(v.do,2), fmt(v.m,0), fmt(v.sv30,0), fmt(v.depth,1)]);
+      });
+    });
+    row = xlSectionTable(ws, row, '4. 반응조 계통 운전현황', ['구분','수온(℃)','DO(mg/L)','MLSS(mg/L)','SV30(mL/L)','계면(m)'], reactorRows);
+
+    row = xlSectionTable(ws, row, '슬러지 계통', ['구분','일일(㎥)','적산(㎥)'], [
+      ['기존SBR 잉여슬러지 인발', fmt(sl.s1_d), fmt(sl.s1_a)],
+      ['증설SBR 잉여슬러지 인발', fmt(sl.s2_d), fmt(sl.s2_a)],
+      ['총 슬러지 반출량(ton)', fmt(sl.tot_d), fmt(sl.tot_a)],
+    ]);
+
+    row = xlSectionTable(ws, row, '5. 약품 및 재이용수 사용량', ['구분','일일','적산'], [
+      ['기존SBR PAC(kg)', fmt(ch.s1_pac_d), fmt(ch.s1_pac_a)],
+      ['기존SBR 폴리머(kg)', fmt(ch.s1_poly_d), fmt(ch.s1_poly_a)],
+      ['증설SBR PAC(kg)', fmt(ch.s2_pac_d), fmt(ch.s2_pac_a)],
+      ['재이용수(㎥)', fmt(ch.reuse_d), fmt(ch.reuse_a)],
+    ]);
+
+    row = xlSectionTable(ws, row, '6. 전력 사용량', ['구분','일일(kWh)','적산(kWh)'], [
+      ['전력 사용량', fmt(pw.d), fmt(pw.a)],
+    ]);
+
+    ws.mergeCells(row, 1, row, XL_COLS);
+    xlStyleHeader(ws.getCell(row, 1), '7. 금일 업무 및 특이사항');
+    row++;
+
+    const half = Math.floor(XL_COLS / 2);
+    ws.mergeCells(row, 1, row, half);
+    ws.mergeCells(row, half + 1, row, XL_COLS);
+    const allTasks = Object.values(rec.proc_tasks || {}).flat().map(normEntry).map(e => '- ' + taskDisplayText(e.text)).join('\n');
+    const c1 = ws.getCell(row, 1);
+    c1.value = `[금일 업무]\n${allTasks || '(입력 없음)'}${rec.extra_work ? '\n\n[기타업무]\n' + rec.extra_work : ''}${rec.special ? '\n\n[특이사항]\n' + rec.special : ''}`;
+    c1.alignment = { wrapText: true, vertical: 'top', horizontal: 'left' }; c1.border = XL_BORDER; c1.font = { name: '돋움', size: 9 };
+    const allPlans = Object.values(rec.proc_plans || {}).flat().map(normEntry).map(e => '- ' + taskDisplayText(e.text)).join('\n');
+    const c2 = ws.getCell(row, half + 1);
+    c2.value = `[명일 예정]\n${allPlans || '(입력 없음)'}`;
+    c2.alignment = { wrapText: true, vertical: 'top', horizontal: 'left' }; c2.border = XL_BORDER; c2.font = { name: '돋움', size: 9 };
+    ws.getRow(row).height = 70;
+    row += 3;
+  });
+}
+
+// ── 시트2: 일일점검 (날짜별 1행 집계표, 원본 A1:X85 구조 반영) ──
+function buildDailyCheckSheet(wb, sheetName, recs, ym) {
+  const ws = wb.addWorksheet(sheetName);
+  const totalCols = 19;
+  ws.mergeCells(1, 1, 1, totalCols);
+  xlStyleTitle(ws.getCell(1, 1), `일일 점검 사항 (${ym})`, 15);
+  xlWriteGroupedHeader(ws, 2, [
+    { label: '구분(날짜)', subs: null },
+    { label: '기존 SBR', subs: ['유입량', '방류량'] },
+    { label: '증설 SBR', subs: ['유입량', '방류량'] },
+    { label: '총 일일유량', subs: ['유입량', '방류량'] },
+    { label: '슬러지 반출량(ton)', subs: null },
+    { label: '잉여슬러지 인발량', subs: ['기존SBR', '증설SBR'] },
+    { label: '기존SBR총인약품', subs: ['반응조(PAC)', '총인설비(폴리머)'] },
+    { label: '증설SBR총인약품', subs: ['반응조(PAC)', '재이용수'] },
+    { label: '전력사용량(kWh)', subs: ['일일', '적산'] },
+    { label: '날씨', subs: null },
+    { label: '기온(℃)', subs: ['최저', '최고'] },
+  ]);
+  let row = 4;
+  const startRow = row;
+  recs.forEach(rec => {
+    const f = rec.flow||{}, sl = rec.sludge||{}, ch = rec.chemicals||{}, pw = rec.power||{};
+    [rec.date, f.s1_in_d, f.s1_out_d, f.s2_in_d, f.s2_out_d, f.tot_in_d, f.tot_out_d,
+     sl.tot_d, sl.s1_d, sl.s2_d, ch.s1_pac_d, ch.s1_poly_d, ch.s2_pac_d, ch.reuse_d,
+     pw.d, pw.a, rec.weather || '-', rec.temp_min, rec.temp_max
+    ].forEach((v, i) => xlStyleData(ws.getCell(row, i + 1), v));
+    row++;
+  });
+  const endRow = row - 1;
+  if (endRow >= startRow) xlAddStatRows(ws, startRow, endRow, [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19], totalCols);
+  ws.columns.forEach(c => c.width = 11);
+}
+
+// ── 시트3: 우항월보(반응조) (날짜별 반응조 4계열 수온/DO/MLSS, 호기 구간 대표값 기준) ──
+function buildReactorMonthlySheet(wb, sheetName, recs, ym) {
+  const ws = wb.addWorksheet(sheetName);
+  const totalCols = 13;
+  ws.mergeCells(1, 1, 1, totalCols);
+  xlStyleTitle(ws.getCell(1, 1), `${ym.slice(0,4)}년 ${parseInt(ym.slice(5))}월 반응조`, 15);
+  ws.mergeCells(2, 1, 2, totalCols);
+  const note = ws.getCell(2, 1);
+  note.value = '반응조 A/B 계열 기준 / 단위: mg/L'; note.font = { italic: true, size: 9, name: '돋움' }; note.alignment = XL_CENTER;
+  xlWriteGroupedHeader(ws, 3, [
+    { label: '날짜', subs: null },
+    { label: '기존SBR A계열', subs: ['수온(℃)', 'DO(mg/L)', 'MLSS(mg/L)'] },
+    { label: '기존SBR B계열', subs: ['수온(℃)', 'DO(mg/L)', 'MLSS(mg/L)'] },
+    { label: '증설SBR A계열', subs: ['수온(℃)', 'DO(mg/L)', 'MLSS(mg/L)'] },
+    { label: '증설SBR B계열', subs: ['수온(℃)', 'DO(mg/L)', 'MLSS(mg/L)'] },
+  ]);
+  let row = 5;
+  const startRow = row;
+  recs.forEach(rec => {
+    const rv = (rk, s) => rec.reactor?.[rk]?.[s] || {};
+    const r1a = rv('r1','a'), r1b = rv('r1','b'), r2a = rv('r2','a'), r2b = rv('r2','b');
+    [rec.date, r1a.t, r1a.do, r1a.m, r1b.t, r1b.do, r1b.m,
+     r2a.t, r2a.do, r2a.m, r2b.t, r2b.do, r2b.m
+    ].forEach((v, i) => xlStyleData(ws.getCell(row, i + 1), v));
+    row++;
+  });
+  const endRow = row - 1;
+  if (endRow >= startRow) xlAddStatRows(ws, startRow, endRow, [2,3,4,5,6,7,8,9,10,11,12,13], totalCols);
+  ws.columns.forEach(c => c.width = 11);
+}
+
+// ── 시트4: 월보 (날짜별 유량/반응조DO/약품/전력 월간표) ──
+function buildMonthlySummarySheet(wb, sheetName, recs, ym) {
+  const ws = wb.addWorksheet(sheetName);
+  const totalCols = 15;
+  ws.mergeCells(1, 1, 1, totalCols);
+  xlStyleTitle(ws.getCell(1, 1), `${parseInt(ym.slice(5))}월 월보`, 15);
+  xlWriteGroupedHeader(ws, 3, [
+    { label: '구분(날짜)', subs: null },
+    { label: '유 량(㎥/day)', subs: ['기존SBR 유입', '기존SBR 방류', '증설SBR 유입', '증설SBR 방류', '총 유입', '총 방류'] },
+    { label: '반응조 DO(mg/L, A/B 평균)', subs: ['기존SBR', '증설SBR'] },
+    { label: '약품 사용량', subs: ['기존SBR PAC', '기존 총인폴리머', '증설SBR PAC', '재이용수'] },
+    { label: '전력사용량(kWh)', subs: ['일일', '적산'] },
+  ]);
+  let row = 5;
+  const startRow = row;
+  const avg2 = (a, b) => (a != null && b != null) ? (a + b) / 2 : (a != null ? a : (b != null ? b : null));
+  recs.forEach(rec => {
+    const f = rec.flow||{}, ch = rec.chemicals||{}, pw = rec.power||{};
+    const r1a = rec.reactor?.r1?.a||{}, r1b = rec.reactor?.r1?.b||{}, r2a = rec.reactor?.r2?.a||{}, r2b = rec.reactor?.r2?.b||{};
+    [rec.date, f.s1_in_d, f.s1_out_d, f.s2_in_d, f.s2_out_d, f.tot_in_d, f.tot_out_d,
+     avg2(r1a.do, r1b.do), avg2(r2a.do, r2b.do),
+     ch.s1_pac_d, ch.s1_poly_d, ch.s2_pac_d, ch.reuse_d, pw.d, pw.a
+    ].forEach((v, i) => xlStyleData(ws.getCell(row, i + 1), v));
+    row++;
+  });
+  const endRow = row - 1;
+  if (endRow >= startRow) xlAddStatRows(ws, startRow, endRow, [2,3,4,5,6,7,8,9,10,11,12,13,14,15], totalCols);
+
+  // 탈수케이크·침사물·협잡물·탈수 응집제는 일일 기록이 아니라 월말에 올바로시스템·TMS 누적량을
+  // 확인해서 앱의 "월간 확정 수치"에 한 번만 입력하는 값이라 일별 표와 분리해 아래에 붙인다.
+  row += 2;
+  const extra = getMonthlyExtra(ym);
+  row = xlSectionTable(ws, row, '월간 확정 수치 (올바로시스템·TMS 기준)', ['탈수케이크(ton)', '침사물(ton)', '협잡물(ton)', '탈수 응집제(kg)'], [
+    [fmt(extra.cake,1), fmt(extra.grit,1), fmt(extra.screen,1), fmt(extra.floc,1)],
+  ]);
+
+  ws.columns.forEach(c => c.width = 11);
+}
+
+// ── 시트5: 유입,방류 수온,pH (원본도 대부분 비어있던 시트 — 현재 앱은 이 값을 입력받지 않아 골격만 생성) ──
+function buildWqSheet(wb, sheetName, recs) {
+  const ws = wb.addWorksheet(sheetName);
+  ws.mergeCells(1, 1, 2, 1); xlStyleHeader(ws.getCell(1, 1), '날짜');
+  ws.mergeCells(1, 2, 1, 3); xlStyleHeader(ws.getCell(1, 2), '유입수');
+  xlStyleHeader(ws.getCell(2, 2), '수온'); xlStyleHeader(ws.getCell(2, 3), 'pH');
+  ws.mergeCells(1, 4, 1, 5); xlStyleHeader(ws.getCell(1, 4), '방류수');
+  xlStyleHeader(ws.getCell(2, 4), '수온'); xlStyleHeader(ws.getCell(2, 5), 'pH');
+  let row = 3;
+  recs.forEach(rec => {
+    xlStyleData(ws.getCell(row, 1), rec.date);
+    for (let c = 2; c <= 5; c++) xlStyleData(ws.getCell(row, c), '');
+    row++;
+  });
+  const noteCell = ws.getCell(row + 1, 1);
+  noteCell.value = '※ 현재 오늘 입력 화면에는 유입·방류 수온/pH 항목이 없어 값이 비어 있습니다. 필요하면 입력 항목 추가를 요청하세요.';
+  noteCell.font = { italic: true, size: 9, color: { argb: 'FF888888' } };
+  ws.columns.forEach(c => c.width = 12);
+}
+
+function xlSheetName(base, ym, totalMonths) {
+  return totalMonths > 1 ? `${base}_${ym}` : base;
+}
+
+async function exportOpsExcel() {
+  if (typeof ExcelJS === 'undefined') { showToast('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인하세요.', true); return; }
+  const recs = getRecords();
+  if (!recs.length) { showToast('저장된 데이터가 없습니다.', true); return; }
+  showToast('📥 엑셀 생성 중... 잠시만 기다려주세요 (시트 여러 개라 시간이 걸릴 수 있습니다).');
+
+  const wb = new ExcelJS.Workbook();
+  buildDailyLogSheet(wb, recs);
+
+  const byMonth = new Map();
+  recs.forEach(r => { const ym = r.date.slice(0, 7); if (!byMonth.has(ym)) byMonth.set(ym, []); byMonth.get(ym).push(r); });
+  const months = [...byMonth.keys()];
+  months.forEach(ym => {
+    const monthRecs = byMonth.get(ym);
+    buildDailyCheckSheet(wb, xlSheetName('일일점검', ym, months.length), monthRecs, ym);
+    buildReactorMonthlySheet(wb, xlSheetName('우항월보(반응조)', ym, months.length), monthRecs, ym);
+    buildMonthlySummarySheet(wb, xlSheetName('월보', ym, months.length), monthRecs, ym);
+    buildWqSheet(wb, xlSheetName('유입,방류 수온,pH', ym, months.length), monthRecs);
+  });
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `종합운영일지_전체_${new Date().toISOString().slice(0,10)}.xlsx`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`✅ 엑셀 다운로드 완료 — 시트 ${1 + months.length * 4}개 (일지 + 월별 4종 × ${months.length}개월)`);
+}
+
+// ==================== PRINT ====================
+function printReport(tabId) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('print-target'));
+  document.getElementById('tab-' + tabId)?.classList.add('print-target');
+  window.print();
+  setTimeout(() => document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('print-target')), 1000);
+}
+
+// ==================== 사진 업로드 → AI 자동입력 (OCR) ====================
+let ocrTarget = null;
+
+function pickPhoto(target) {
+  const session = getSession();
+  if (!session || !(session.sites||[]).length) { showToast('처리장을 먼저 선택하세요.', true); return; }
+  ocrTarget = target;
+  document.getElementById('photo-input').click();
+}
+
+function compressImageToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1280;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.75).split(',')[1]);
+      };
+      img.onerror = () => reject(new Error('이미지를 불러올 수 없습니다.'));
+      img.src = ev.target.result;
+    };
+    reader.onerror = () => reject(new Error('파일을 읽을 수 없습니다.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handlePhotoFile(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file || !ocrTarget) return;
+  const target = ocrTarget;
+  showToast('📷 이미지 분석 중... (몇 초 소요될 수 있습니다)');
+  try {
+    const base64 = await compressImageToBase64(file);
+    const res = await fetch(SHEETS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'ocr', table: target, image: base64, key: APP_KEY })
+    });
+    const data = await res.json();
+    if (data.status !== 'ok') throw new Error(data.message || 'AI 인식 실패');
+    applyOcrResult(data.values || {});
+    showOcrBanner(target);
+    showToast('✅ AI 자동입력 완료 — 값을 확인 후 저장하세요.');
+  } catch (err) {
+    showToast('❌ 자동입력 실패: ' + err.message + ' — 수기로 입력해주세요.', true);
+  }
+}
+
+function applyOcrResult(values) {
+  Object.entries(values).forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    if (el && v != null && v !== '') el.value = v;
+  });
+}
+
+function showOcrBanner(target) {
+  const el = document.getElementById('ocr-banner-' + target);
+  if (el) el.classList.add('show');
+}
+function hideOcrBanners() {
+  document.querySelectorAll('.ocr-banner').forEach(el => el.classList.remove('show'));
+}
+
+// ==================== INIT ====================
+window.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('i-date').value = today;
+
+  initDefaultEmployees();
+  seedDefaultSiteEquipOverrides();
+  populateLoginSelect();
+  syncEmployeesOnLoad(); // 구글시트에 저장된 공용 명단이 있으면 이걸로 다시 덮어씀(비동기)
+  renderEquipLog();
+
+  const session = getSession();
+  if (session) {
+    document.getElementById('login-overlay').classList.add('hidden');
+    document.getElementById('header-date').textContent = today.replace(/-/g, '.');
+    applySession(session);
+    if (!(session.sites||[]).length) openFacilityModal();
+    autoLoadTodayOnOpen();
+  } else {
+    document.getElementById('header-date').textContent = today.replace(/-/g, '.');
+  }
+});
+</script>
+</body>
+</html>
